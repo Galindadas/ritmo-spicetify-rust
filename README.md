@@ -4,9 +4,9 @@
 
 A Spicetify theme + custom app whose main interface is rendered by Rust compiled to WebAssembly.
 
-## Quick Install (Full Experience — Recommended)
+## 1-Click Install & Apply (Full Experience — Recommended)
 
-Install or update **both** the Ritmo Theme (10 palettes) and the Rust/WASM Custom App (`ritmo-rust` + startup & auto-updater) in one command on Windows PowerShell — **no Rust, Cargo, or Git required**:
+Copy & paste this single command in Windows PowerShell to **download, install/update, and apply everything automatically** (10 themes + Rust/WASM Custom App + startup & auto-updater — **no Rust, Cargo, or Git required**, and cleans up temp files):
 
 ```powershell
 irm https://raw.githubusercontent.com/Galindadas/ritmo-spicetify-rust/main/update.ps1 | iex
