@@ -1,3 +1,5 @@
+![Ritmo Banner](banner.jpg)
+
 # Ritmo Rust
 
 A Spicetify custom app whose page is rendered by Rust compiled to WebAssembly.

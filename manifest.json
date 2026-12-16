@@ -1,7 +1,7 @@
 {
   "name": "Ritmo",
   "description": "Tema adaptable para Spotify con 10 paletas (oscuras y claras) y contraste optimizado para Marketplace y Spicy Lyrics.",
-  "preview": "",
+  "preview": "preview.jpg",
   "readme": "README.md",
   "usercss": "dist/theme/user.css",
   "schemes": "dist/theme/color.ini",
