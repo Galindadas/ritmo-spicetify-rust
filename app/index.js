@@ -15,7 +15,10 @@ function savedCollection(uri) {
 }
 
 function collectionCategory(item) {
-  return { Liked: "playlist", Episodes: "show" }[item.kind] || item.kind.toLowerCase();
+  const kind = String(item?.kind || "");
+  if (kind === "Liked") return "playlist";
+  if (kind === "Episodes") return "show";
+  return kind.toLowerCase();
 }
 
 const RitmoReact = Spicetify.React;
@@ -110,9 +113,12 @@ function RitmoRustApp() {
     }
 
     function renderLibrary(items) {
-      return items.map((item) => callRustString("render_library_item", [
-        item.name, item.kind, item.uri, item.image,
-      ])).join("");
+      if (!items.length) return "";
+      const clean = (v) => String(v || "").replace(/[\t\r\n]+/g, " ");
+      const records = items.map((item) =>
+        `${clean(item.name)}\t${clean(item.kind)}\t${clean(item.uri)}\t${clean(item.image)}`
+      ).join("\n");
+      return callRustString("render_library_batch", [records]);
     }
 
     function renderTrackRows(rows) {
@@ -657,9 +663,13 @@ function RitmoRustApp() {
         (sidebarKind === "all" || collectionCategory(item) === sidebarKind) && matchesSearch(item.name, sidebarQuery),
       );
       const shown = items.slice(0, sidebarLimit);
-      sidebar.querySelector("[data-ritmo-side-items]").innerHTML = shown.map((item) =>
-        callRustString("render_sidebar_item", [item.name, item.uri, item.image || item.mosaic?.[0], item.kind.toLowerCase()]),
-      ).join("");
+      const clean = (v) => String(v || "").replace(/[\t\r\n]+/g, " ");
+      const records = shown.map((item) =>
+        `${clean(item.name)}\t${clean(item.uri)}\t${clean(item.image || item.mosaic?.[0])}\t${clean(item.kind.toLowerCase())}`
+      ).join("\n");
+      sidebar.querySelector("[data-ritmo-side-items]").innerHTML = shown.length
+        ? callRustString("render_sidebar_batch", [records])
+        : "";
       syncSidebarSelection();
       const status = sidebar.querySelector("[data-ritmo-side-status]");
       status.textContent = libraryLoading ? "Cargando tu biblioteca…" : (items.length ? "" : "No hay elementos en esta vista.");
@@ -768,7 +778,7 @@ function RitmoRustApp() {
       const noResults = root.querySelector("[data-track-no-results]");
       const more = root.querySelector("[data-track-more]");
       const total = detail.tracks.length;
-      if (count) count.textContent = total ? (terms.length ? `${matchingTrackRows.length} / ${total}` : String(total)) : "";
+      if (count) count.textContent = total ? (trackQuery.trim() ? `${matchingTrackRows.length} / ${total}` : String(total)) : "";
       if (noResults) noResults.hidden = !total || matchingTrackRows.length > 0;
       if (more) more.hidden = shown.length >= matchingTrackRows.length;
       syncSelection();
@@ -788,16 +798,13 @@ function RitmoRustApp() {
       const matchingPositions = new Set(matchingTrackRows.map(({ position }) => String(position)));
       const hiddenCount = [...selectedTracks].filter((position) => !matchingPositions.has(position)).length;
       if (count) {
-        const label = `${selectedTracks.size} seleccionada${selectedTracks.size === 1 ? "" : "s"}`;
-        count.textContent = hiddenCount ? `${label} · ${hiddenCount} fuera del filtro` : label;
+        count.textContent = outputString(wasm.format_selection_count(selectedTracks.size, hiddenCount));
       }
       const selectAll = root.querySelector("[data-action='select-all']");
       if (selectAll) {
         selectAll.disabled = !matchingPositions.size;
         const allSelected = matchingPositions.size && [...matchingPositions].every((position) => selectedTracks.has(position));
-        selectAll.textContent = trackQuery.trim()
-          ? (allSelected ? "Deseleccionar coincidencias" : "Seleccionar coincidencias")
-          : (allSelected ? "Deseleccionar todas" : "Seleccionar todas");
+        selectAll.textContent = outputString(wasm.format_select_all_label(Number(Boolean(trackQuery.trim())), Number(Boolean(allSelected))));
       }
       if (queue) {
         queue.disabled = queueInProgress || selectedTracks.size === 0;

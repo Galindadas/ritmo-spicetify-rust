@@ -563,6 +563,114 @@ pub extern "C" fn render_detail_status(
     }
 }
 
+fn collection_category_str(kind: &str) -> String {
+    match kind.trim() {
+        "Liked" => "playlist".to_owned(),
+        "Episodes" => "show".to_owned(),
+        other => other.to_ascii_lowercase(),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn collection_category(kind_pointer: u32, kind_length: u32) -> u32 {
+    let kind = read_utf8(kind_pointer, kind_length);
+    publish(collection_category_str(&kind))
+}
+
+fn format_time_str(ms: u32) -> String {
+    let total_seconds = ms / 1000;
+    format!("{:02}:{:02}", total_seconds / 60, total_seconds % 60)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn format_time(ms: u32) -> u32 {
+    publish(format_time_str(ms))
+}
+
+fn render_library_item_html(name: &str, kind: &str, uri: &str, image: &str) -> String {
+    let title = escape_html(name);
+    let subtitle = escape_html(kind);
+    let target = escape_html(uri);
+    let art = if image.starts_with("https://") || image.starts_with("http://") {
+        format!("<img src='{}' alt='' loading='lazy'>", escape_html(image))
+    } else { "<span aria-hidden='true'>♫</span>".to_owned() };
+    format!(
+        "<button class='ritmo-card' data-uri='{target}'>\
+         <span class='ritmo-card-art'>{art}<span class='ritmo-card-play' aria-hidden='true'>▶</span></span>\
+         <span class='ritmo-card-title'>{title}</span>\
+         <span class='ritmo-card-subtitle'>{subtitle}</span>\
+         </button>"
+    )
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_library_batch(records_pointer: u32, records_length: u32) -> u32 {
+    let raw = read_utf8(records_pointer, records_length);
+    let mut html = String::with_capacity(raw.len() * 3);
+    for line in raw.lines() {
+        if line.is_empty() { continue; }
+        let mut cols = line.splitn(4, '\t');
+        let name = cols.next().unwrap_or("");
+        let kind = cols.next().unwrap_or("");
+        let uri = cols.next().unwrap_or("");
+        let image = cols.next().unwrap_or("");
+        html.push_str(&render_library_item_html(name, kind, uri, image));
+    }
+    publish(html)
+}
+
+fn render_sidebar_item_html(name: &str, uri: &str, image: &str, kind: &str) -> String {
+    let title = escape_html(name);
+    let target = escape_html(uri);
+    let kind = escape_html(kind);
+    let art = if image.starts_with("https://") || image.starts_with("http://") {
+        format!("<img src='{}' alt='' loading='lazy'>", escape_html(image))
+    } else { "<span aria-hidden='true'>♫</span>".to_owned() };
+    format!(
+        "<button type='button' class='ritmo-side-item' data-ritmo-side-uri='{target}'>\
+         <span class='ritmo-side-art' data-kind='{kind}'>{art}</span>\
+         <span class='ritmo-side-copy'><b>{title}</b><small>{kind}</small></span></button>"
+    )
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_sidebar_batch(records_pointer: u32, records_length: u32) -> u32 {
+    let raw = read_utf8(records_pointer, records_length);
+    let mut html = String::with_capacity(raw.len() * 3);
+    for line in raw.lines() {
+        if line.is_empty() { continue; }
+        let mut cols = line.splitn(4, '\t');
+        let name = cols.next().unwrap_or("");
+        let uri = cols.next().unwrap_or("");
+        let image = cols.next().unwrap_or("");
+        let kind = cols.next().unwrap_or("");
+        html.push_str(&render_sidebar_item_html(name, uri, image, kind));
+    }
+    publish(html)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn format_selection_count(selected_count: u32, hidden_count: u32) -> u32 {
+    let plural = if selected_count == 1 { "" } else { "s" };
+    let base = format!("{selected_count} seleccionada{plural}");
+    if hidden_count > 0 {
+        publish(format!("{base} · {hidden_count} fuera del filtro"))
+    } else {
+        publish(base)
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn format_select_all_label(has_query: u32, all_selected: u32) -> u32 {
+    let text = match (has_query == 1, all_selected == 1) {
+        (true, true) => "Deseleccionar coincidencias",
+        (true, false) => "Seleccionar coincidencias",
+        (false, true) => "Deseleccionar todas",
+        (false, false) => "Seleccionar todas",
+    };
+    publish(text.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -616,5 +724,13 @@ mod tests {
     fn matches_multi_term_accent_insensitive_search() {
         assert!(matches_search_str("Canciones que te gustan · Música", "musica gustan"));
         assert!(!matches_search_str("Canciones que te gustan", "podcast"));
+    }
+
+    #[test]
+    fn maps_collection_categories_and_formats_time() {
+        assert_eq!(collection_category_str("Liked"), "playlist");
+        assert_eq!(collection_category_str("Episodes"), "show");
+        assert_eq!(collection_category_str("Album"), "album");
+        assert_eq!(format_time_str(125_000), "02:05");
     }
 }
