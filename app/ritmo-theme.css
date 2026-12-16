@@ -1,0 +1,650 @@
+/* Ritmo theme for Spotify: active from launch across the full client shell. */
+:root, .ritmo-theme-option[data-ritmo-theme="violeta"] {
+  --ritmo-scheme: dark;
+  --ritmo-base-rgb: 23, 24, 34;
+  --ritmo-panel-rgb: 29, 30, 42;
+  --ritmo-card-rgb: 35, 36, 52;
+  --ritmo-text-rgb: 242, 246, 244;
+  --ritmo-muted-rgb: 178, 177, 198;
+  --ritmo-accent-rgb: 193, 175, 255;
+  --ritmo-bar: #101016;
+  --ritmo-tint: #312944;
+  --ritmo-hover: #423557;
+  --ritmo-emphasis: #e2d7ff;
+  --ritmo-on-accent: #1a1230;
+}
+
+:is(html, .ritmo-theme-option)[data-ritmo-theme="oscuro"] {
+  --ritmo-scheme: dark;
+  --ritmo-base-rgb: 18, 19, 21;
+  --ritmo-panel-rgb: 28, 29, 32;
+  --ritmo-card-rgb: 38, 40, 44;
+  --ritmo-text-rgb: 246, 247, 248;
+  --ritmo-muted-rgb: 173, 179, 187;
+  --ritmo-accent-rgb: 222, 229, 238;
+  --ritmo-bar: #0e0f11;
+  --ritmo-tint: #30343a;
+  --ritmo-hover: #424850;
+  --ritmo-emphasis: #ffffff;
+  --ritmo-on-accent: #17191d;
+}
+
+:is(html, .ritmo-theme-option)[data-ritmo-theme="blanco"] {
+  --ritmo-scheme: light;
+  --ritmo-base-rgb: 249, 248, 252;
+  --ritmo-panel-rgb: 255, 255, 255;
+  --ritmo-card-rgb: 241, 238, 248;
+  --ritmo-text-rgb: 32, 26, 43;
+  --ritmo-muted-rgb: 84, 76, 100;
+  --ritmo-accent-rgb: 91, 56, 161;
+  --ritmo-bar: #efebf5;
+  --ritmo-tint: #ebe2f8;
+  --ritmo-hover: #dfd1f4;
+  --ritmo-emphasis: #492984;
+  --ritmo-on-accent: #ffffff;
+}
+
+:is(html, .ritmo-theme-option)[data-ritmo-theme="jade"] {
+  --ritmo-scheme: dark;
+  --ritmo-base-rgb: 15, 25, 24;
+  --ritmo-panel-rgb: 20, 33, 31;
+  --ritmo-card-rgb: 27, 45, 41;
+  --ritmo-text-rgb: 234, 248, 241;
+  --ritmo-muted-rgb: 159, 188, 178;
+  --ritmo-accent-rgb: 135, 223, 188;
+  --ritmo-bar: #0c1715;
+  --ritmo-tint: #243f37;
+  --ritmo-hover: #32594b;
+  --ritmo-emphasis: #c4f4db;
+  --ritmo-on-accent: #0d2720;
+}
+
+:is(html, .ritmo-theme-option)[data-ritmo-theme="oceano"] {
+  --ritmo-scheme: dark;
+  --ritmo-base-rgb: 13, 22, 36;
+  --ritmo-panel-rgb: 19, 31, 51;
+  --ritmo-card-rgb: 26, 42, 66;
+  --ritmo-text-rgb: 234, 244, 255;
+  --ritmo-muted-rgb: 155, 178, 206;
+  --ritmo-accent-rgb: 125, 211, 252;
+  --ritmo-bar: #09111d;
+  --ritmo-tint: #1d3552;
+  --ritmo-hover: #28496e;
+  --ritmo-emphasis: #bae6fd;
+  --ritmo-on-accent: #082032;
+}
+
+:is(html, .ritmo-theme-option)[data-ritmo-theme="carmesi"] {
+  --ritmo-scheme: dark;
+  --ritmo-base-rgb: 28, 17, 22;
+  --ritmo-panel-rgb: 37, 23, 30;
+  --ritmo-card-rgb: 49, 30, 40;
+  --ritmo-text-rgb: 253, 242, 244;
+  --ritmo-muted-rgb: 201, 168, 179;
+  --ritmo-accent-rgb: 251, 113, 133;
+  --ritmo-bar: #140b0f;
+  --ritmo-tint: #45212d;
+  --ritmo-hover: #5c2c3c;
+  --ritmo-emphasis: #fecdd3;
+  --ritmo-on-accent: #2b0912;
+}
+
+:is(html, .ritmo-theme-option)[data-ritmo-theme="ambar"] {
+  --ritmo-scheme: dark;
+  --ritmo-base-rgb: 25, 20, 15;
+  --ritmo-panel-rgb: 34, 27, 20;
+  --ritmo-card-rgb: 46, 37, 27;
+  --ritmo-text-rgb: 251, 247, 239;
+  --ritmo-muted-rgb: 196, 180, 159;
+  --ritmo-accent-rgb: 251, 191, 36;
+  --ritmo-bar: #120e0a;
+  --ritmo-tint: #3d2e1b;
+  --ritmo-hover: #523e24;
+  --ritmo-emphasis: #fde68a;
+  --ritmo-on-accent: #261804;
+}
+
+:is(html, .ritmo-theme-option)[data-ritmo-theme="nordico"] {
+  --ritmo-scheme: dark;
+  --ritmo-base-rgb: 25, 30, 40;
+  --ritmo-panel-rgb: 32, 39, 52;
+  --ritmo-card-rgb: 41, 50, 66;
+  --ritmo-text-rgb: 236, 239, 244;
+  --ritmo-muted-rgb: 168, 179, 196;
+  --ritmo-accent-rgb: 136, 192, 208;
+  --ritmo-bar: #131720;
+  --ritmo-tint: #2e3b4e;
+  --ritmo-hover: #3b4b63;
+  --ritmo-emphasis: #d8dee9;
+  --ritmo-on-accent: #0f1d24;
+}
+
+:is(html, .ritmo-theme-option)[data-ritmo-theme="medianoche"] {
+  --ritmo-scheme: dark;
+  --ritmo-base-rgb: 5, 5, 7;
+  --ritmo-panel-rgb: 11, 11, 15;
+  --ritmo-card-rgb: 20, 20, 27;
+  --ritmo-text-rgb: 248, 250, 252;
+  --ritmo-muted-rgb: 161, 166, 182;
+  --ritmo-accent-rgb: 129, 140, 248;
+  --ritmo-bar: #000000;
+  --ritmo-tint: #1b1d33;
+  --ritmo-hover: #272a47;
+  --ritmo-emphasis: #e0e7ff;
+  --ritmo-on-accent: #0b0d26;
+}
+
+:is(html, .ritmo-theme-option)[data-ritmo-theme="crema"] {
+  --ritmo-scheme: light;
+  --ritmo-base-rgb: 247, 243, 235;
+  --ritmo-panel-rgb: 255, 253, 249;
+  --ritmo-card-rgb: 237, 230, 216;
+  --ritmo-text-rgb: 41, 32, 24;
+  --ritmo-muted-rgb: 102, 87, 72;
+  --ritmo-accent-rgb: 180, 83, 9;
+  --ritmo-bar: #ebe3d3;
+  --ritmo-tint: #f0e2cc;
+  --ritmo-hover: #e5d0b1;
+  --ritmo-emphasis: #78350f;
+  --ritmo-on-accent: #ffffff;
+}
+
+:root, .ritmo-theme-option {
+  --ritmo-base: rgb(var(--ritmo-base-rgb));
+  --ritmo-panel: rgb(var(--ritmo-panel-rgb));
+  --ritmo-card: rgb(var(--ritmo-card-rgb));
+  --ritmo-text: rgb(var(--ritmo-text-rgb));
+  --ritmo-muted: rgb(var(--ritmo-muted-rgb));
+  --ritmo-accent: rgb(var(--ritmo-accent-rgb));
+  --ritmo-line: color-mix(in srgb, var(--ritmo-muted) 24%, transparent);
+}
+
+html {
+  background-color: var(--ritmo-base);
+  color-scheme: var(--ritmo-scheme);
+}
+
+body {
+  --spice-rgb-base: var(--ritmo-base-rgb);
+  --spice-rgb-main: var(--ritmo-base-rgb);
+  --spice-rgb-main-elevated: var(--ritmo-card-rgb);
+  --spice-rgb-sidebar: var(--ritmo-panel-rgb);
+  --spice-rgb-player: var(--ritmo-panel-rgb);
+  --spice-rgb-card: var(--ritmo-card-rgb);
+  --spice-rgb-text: var(--ritmo-text-rgb);
+  --spice-rgb-subtext: var(--ritmo-muted-rgb);
+  --spice-rgb-button: var(--ritmo-accent-rgb);
+  --spice-rgb-button-active: var(--ritmo-accent-rgb);
+  --spice-rgb-button-disabled: var(--ritmo-muted-rgb);
+  --spice-rgb-tab-active: var(--ritmo-card-rgb);
+  --spice-rgb-selected-row: var(--ritmo-card-rgb);
+  --spice-rgb-notification: var(--ritmo-accent-rgb);
+  --spice-rgb-misc: var(--ritmo-muted-rgb);
+  --spice-rgb-shadow: 11, 17, 19;
+  --spice-rgb-highlight: var(--ritmo-card-rgb);
+  --spice-rgb-highlight-elevated: var(--ritmo-card-rgb);
+  --spice-main: var(--ritmo-base);
+  --spice-main-elevated: var(--ritmo-card);
+  --spice-sidebar: var(--ritmo-panel);
+  --spice-player: var(--ritmo-panel);
+  --spice-card: var(--ritmo-card);
+  --spice-text: var(--ritmo-text);
+  --spice-subtext: var(--ritmo-muted);
+  --spice-button: var(--ritmo-accent);
+  --spice-button-active: var(--ritmo-accent);
+  --spice-button-disabled: var(--ritmo-line);
+  --spice-tab-active: var(--ritmo-tint);
+  --spice-selected-row: var(--ritmo-tint);
+  --spice-notification: var(--ritmo-accent);
+  --spice-misc: var(--ritmo-muted);
+  --spice-shadow: var(--ritmo-bar);
+  --spice-highlight: var(--ritmo-tint);
+  --spice-highlight-elevated: var(--ritmo-hover);
+  background: var(--ritmo-base) !important;
+}
+
+body .Root__top-container, body .Root__globalNav {
+  --background-base: var(--ritmo-panel);
+  --background-highlight: var(--ritmo-card);
+  --background-press: var(--ritmo-hover);
+  --background-elevated-base: var(--ritmo-card);
+  --background-elevated-highlight: var(--ritmo-hover);
+  --background-tinted-base: var(--ritmo-card);
+  --background-tinted-highlight: var(--ritmo-hover);
+  --text-base: var(--ritmo-text);
+  --text-subdued: var(--ritmo-muted);
+  --essential-base: var(--ritmo-text);
+  --essential-subdued: var(--ritmo-muted);
+  --essential-bright-accent: var(--ritmo-accent);
+  color: var(--ritmo-text);
+}
+
+html.ritmo-booting :is(.Root__main-view, .main-view-container) {
+  background-color: var(--ritmo-base);
+}
+
+html.ritmo-booting #Desktop_LeftSidebar_Id > :not(.ritmo-sidebar-host) {
+  visibility: hidden;
+}
+
+.ritmo-start-screen {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 46%, var(--ritmo-tint) 0%, var(--ritmo-base) 62%);
+  color: var(--ritmo-text);
+  font: 600 clamp(20px, 3cqi, 28px)/1.25 "Segoe UI", sans-serif;
+  letter-spacing: -.025em;
+}
+
+.main-view-container > .ritmo-start-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+}
+
+.ritmo-start-inline { min-height: min(60vh, 500px); border-radius: 12px; }
+html.ritmo-booting:has(.main-view-container > .ritmo-start-screen) .ritmo-start-inline { visibility: hidden; }
+
+.ritmo-start-mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid color-mix(in srgb, var(--ritmo-accent) 20%, transparent);
+  border-radius: 22px;
+  background: var(--ritmo-tint);
+  color: var(--ritmo-accent);
+}
+
+.ritmo-start-mark i {
+  position: relative;
+  width: 5px;
+  height: 28px;
+  border-radius: 999px;
+  background: currentColor;
+  transform: rotate(22deg);
+  animation: ritmo-start-beat 1.15s ease-in-out infinite alternate;
+}
+
+.ritmo-start-mark i::before, .ritmo-start-mark i::after {
+  position: absolute;
+  top: 50%;
+  width: 5px;
+  height: 16px;
+  border-radius: inherit;
+  background: currentColor;
+  transform: translateY(-50%);
+  content: "";
+}
+
+.ritmo-start-mark i::before { left: -9px; }
+.ritmo-start-mark i::after { right: -9px; }
+@keyframes ritmo-start-beat { from { opacity: .6; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ritmo-start-mark i { animation: none; } }
+
+/* Match the background of an empty ad frame to the app while it initializes. */
+body iframe#leaderboard-ad-element {
+  color-scheme: var(--ritmo-scheme);
+  background-color: var(--ritmo-base);
+}
+
+body iframe#leaderboard-ad-element[data-ritmo-frame-loading] {
+  filter: brightness(.1);
+}
+
+body .Root__top-container,
+body .Root__left-sidebar,
+body .Root__right-sidebar,
+body #Desktop_LeftSidebar_Id,
+body #Desktop_PanelContainer_Id,
+body .main-yourLibraryX-libraryRoot,
+body .main-nowPlayingView-panel {
+  background-color: var(--ritmo-panel) !important;
+  color: var(--ritmo-text) !important;
+}
+
+body .Root__top-container,
+body .Root__globalNav {
+  background: var(--ritmo-bar) !important;
+}
+
+#Desktop_LeftSidebar_Id.ritmo-sidebar-active { position: relative; }
+#Desktop_LeftSidebar_Id.ritmo-sidebar-active > :not(.ritmo-sidebar-host) {
+  visibility: hidden !important;
+  pointer-events: none;
+}
+.ritmo-sidebar-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  padding: 14px 10px 8px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ritmo-panel);
+  color: var(--ritmo-text);
+  font: 13px "Inter", "Segoe UI", sans-serif;
+}
+.ritmo-sidebar-host[hidden] { display: none; }
+.ritmo-side-panel {
+  --rt-line: var(--ritmo-line);
+  --rt-text: var(--ritmo-text);
+  --rt-soft: var(--ritmo-muted);
+  --rt-mint: var(--ritmo-accent);
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  gap: 9px;
+  height: 100%;
+}
+.ritmo-side-panel > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding-inline: 5px; }
+.ritmo-side-panel h2 { margin: 0; font-size: 15px; }
+.ritmo-side-panel .ritmo-search { box-sizing: border-box; width: 100%; }
+.ritmo-side-filters { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.ritmo-side-filters button { flex: 0 0 auto; }
+.ritmo-side-panel button:not(.ritmo-side-item), .ritmo-side-switch {
+  padding: 5px 8px;
+  border: 1px solid var(--ritmo-line);
+  border-radius: 999px;
+  background: var(--ritmo-card);
+  color: var(--ritmo-text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.ritmo-side-panel button:hover, .ritmo-side-switch:hover { background: var(--ritmo-hover); }
+.ritmo-side-panel .ritmo-side-item[aria-current="page"] {
+  background: var(--ritmo-tint);
+  color: var(--ritmo-emphasis);
+  box-shadow: inset 2px 0 var(--ritmo-accent);
+}
+.ritmo-side-panel button[aria-pressed="true"] { background: var(--ritmo-accent); color: var(--ritmo-on-accent); }
+.ritmo-side-panel button:focus-visible { outline: 2px solid var(--ritmo-accent); outline-offset: -2px; }
+.ritmo-side-scroll { overflow: auto; scrollbar-width: thin; }
+.ritmo-side-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  padding: 5px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ritmo-side-art { display: grid; flex: 0 0 38px; height: 38px; place-items: center; overflow: hidden; border-radius: 5px; background: var(--ritmo-tint); color: var(--ritmo-accent); }
+.ritmo-side-art[data-kind="artist"] { border-radius: 50%; }
+.ritmo-side-art img { width: 100%; height: 100%; object-fit: cover; }
+.ritmo-side-copy { display: grid; min-width: 0; gap: 2px; }
+.ritmo-side-copy b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.ritmo-side-copy small, [data-ritmo-side-status] { color: var(--ritmo-muted); font-size: 11px; }
+[data-ritmo-side-status]:empty { display: none; }
+
+body .main-globalNav-navLink,
+body .main-globalNav-link {
+  background-color: var(--ritmo-card) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ritmo-accent) 12%, transparent);
+}
+
+body .Root__globalNav .custom-navlink:is([aria-label="Marketplace"], [aria-label="Ritmo"]) {
+  transform: none !important;
+  scale: none !important;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease !important;
+}
+
+body .Root__globalNav .custom-navlink:is([aria-label="Marketplace"], [aria-label="Ritmo"]) svg {
+  transform: none !important;
+  scale: 0.74 !important;
+  transform-origin: center;
+}
+
+body .main-globalNav-navLink:focus-visible,
+body .main-globalNav-link:focus-visible {
+  outline: 2px solid var(--ritmo-accent);
+  outline-offset: 2px;
+}
+
+body .Root__globalNav .main-globalNav-searchInputContainer {
+  border-radius: 999px;
+  background-color: var(--ritmo-tint) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ritmo-accent) 20%, transparent);
+}
+
+body .Root__globalNav .main-globalNav-searchInputContainer:hover {
+  background-color: var(--ritmo-hover) !important;
+}
+
+body .Root__globalNav .main-globalNav-searchInputContainer :is(.main-globalNav-searchInputWrapper, .main-globalNav-searchInputText, .main-topBar-searchBar, .x-searchInput-searchInputInput) {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+body .Root__globalNav .main-globalNav-searchInputContainer:focus-within {
+  box-shadow: inset 0 0 0 1px var(--ritmo-accent);
+}
+
+body .Root__globalNav .main-globalNav-searchInputSection [role="listbox"] {
+  --background-elevated-highlight: var(--ritmo-card);
+  --background-tinted-highlight: color-mix(in srgb, var(--ritmo-accent) 13%, transparent);
+}
+
+body .Root__globalNav .main-globalNav-searchInputSection .ATzSlFakPhgCcp6m2wgQ {
+  background-color: var(--ritmo-card) !important;
+  border-radius: 12px;
+  box-shadow: 0 12px 26px #0e0c18a6, inset 0 0 0 1px color-mix(in srgb, var(--ritmo-accent) 15%, transparent);
+  scrollbar-color: #a298bf80 transparent;
+}
+
+body .main-globalNav-navLinkActive {
+  color: var(--ritmo-emphasis) !important;
+  background-color: var(--ritmo-hover) !important;
+}
+
+body .main-globalNav-historyButtons button:hover,
+body .main-globalNav-contentRight button:hover {
+  color: var(--ritmo-emphasis) !important;
+}
+
+body .Root__globalNav button[data-testid="user-widget-link"] {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 50%;
+}
+body .Root__globalNav button[data-testid="user-widget-link"]:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  outline: 1px solid var(--ritmo-accent);
+  outline-offset: -3px;
+}
+
+body .Root__now-playing-bar,
+body .main-nowPlayingBar-container,
+body .main-nowPlayingBar-nowPlayingBar {
+  background: var(--ritmo-panel) !important;
+  color: var(--ritmo-text) !important;
+  border-color: rgba(var(--ritmo-accent-rgb), .18) !important;
+}
+
+body .Root__now-playing-bar button:hover,
+body .main-nowPlayingBar-container button:hover,
+body .main-yourLibraryX-libraryRoot button:hover,
+body .main-nowPlayingView-panel button:hover {
+  color: var(--ritmo-emphasis) !important;
+}
+
+body .Root__left-sidebar,
+body .main-yourLibraryX-libraryRoot {
+  border-radius: 14px !important;
+}
+
+body :is(#Desktop_LeftSidebar_Id, .Root__left-sidebar) button:is([aria-label="Crear"], [aria-label="Create"], .webE_oBiKCems7iUXKoY) {
+  background-color: var(--ritmo-tint) !important;
+  color: var(--ritmo-emphasis) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ritmo-accent) 20%, transparent);
+}
+
+body :is(#Desktop_LeftSidebar_Id, .Root__left-sidebar) button:is([aria-label="Crear"], [aria-label="Create"], .webE_oBiKCems7iUXKoY):is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background-color: var(--ritmo-hover) !important;
+}
+
+body .Root__right-sidebar:has(#Desktop_PanelContainer_Id) {
+  background: var(--ritmo-bar) !important;
+}
+
+body #Desktop_PanelContainer_Id {
+  --background-base: var(--spice-sidebar);
+  border-radius: 12px !important;
+  background: var(--spice-sidebar) !important;
+  box-shadow: none !important;
+  clip-path: inset(0 round 12px);
+}
+
+body #Desktop_PanelContainer_Id::before {
+  background: var(--spice-sidebar) !important;
+}
+
+body #Desktop_PanelContainer_Id > .spicy-dynamic-bg {
+  display: none !important;
+}
+
+body #SpicyLyricsNPVCard {
+  color: var(--ritmo-text) !important;
+  border: 1px solid var(--ritmo-line) !important;
+  border-radius: 13px !important;
+  background: rgba(var(--ritmo-card-rgb), .92) !important;
+  backdrop-filter: blur(14px);
+}
+
+body #SpicyLyricsNPVCard .CardTitle,
+body #SpicyLyricsNPVCard .CardControl,
+body #SpicyLyricsPage .LyricsContainer {
+  color: var(--ritmo-text) !important;
+}
+
+body #SpicyLyricsNPVCard .CardControl {
+  background: var(--ritmo-tint) !important;
+  box-shadow: inset 0 0 0 1px var(--ritmo-line) !important;
+}
+
+body #SpicyLyricsNPVCard .CardControl:hover {
+  background: rgba(var(--ritmo-accent-rgb), .2) !important;
+}
+
+body #SpicyLyricsPage,
+body #SpicyLyricsPage .ContentBox,
+body #SpicyLyricsPage .LyricsContainer,
+body #SpicyLyricsPage .LyricsContent,
+body #SpicyLyricsPage .SpicyLyricsScrollContainer {
+  --spice-sidebar: var(--ritmo-base);
+  --spice-main: var(--ritmo-base);
+  --spice-text: var(--ritmo-text);
+  --spice-subtext: var(--ritmo-muted);
+  background-color: transparent !important;
+  color: var(--ritmo-text) !important;
+}
+
+/* Spicy Lyrics mounts its artwork wash separately from the text and controls. */
+body #SpicyLyricsPage {
+  background: radial-gradient(ellipse at 42% 0%, var(--ritmo-tint), var(--ritmo-panel) 64%) !important;
+}
+
+body #SpicyLyricsPage .spicy-dynamic-bg {
+  display: none !important;
+}
+
+body #SpicyLyricsPage .LyricsContent [data-active="true"],
+body #SpicyLyricsPage .LyricsContent .Active,
+body #SpicyLyricsPage .LyricsContent .active {
+  color: var(--ritmo-accent) !important;
+}
+
+body .main-nowPlayingBar-progressBarBg,
+body .playback-bar__bg {
+  background-color: color-mix(in srgb, var(--ritmo-muted) 28%, transparent) !important;
+}
+
+body .main-nowPlayingBar-progressBarLine,
+body .playback-bar__progress {
+  background-color: var(--ritmo-accent) !important;
+}
+
+/* Keep the volume control usable and visible while Ritmo's player is active. */
+body .main-nowPlayingBar-volumeBar,
+body .volume-bar {
+  display: flex !important;
+  flex: 0 1 128px !important;
+  align-items: center !important;
+  width: 128px !important;
+  min-width: 104px !important;
+  gap: 7px !important;
+}
+
+body .main-nowPlayingBar-volumeBar .volume-bar__slider-container,
+body .volume-bar .volume-bar__slider-container,
+body .main-nowPlayingBar-volumeBar [data-testid="volume-bar"] {
+  display: flex !important;
+  flex: 1 1 78px !important;
+  width: auto !important;
+  min-width: 52px !important;
+  max-width: 88px !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+body .main-nowPlayingBar-volumeBar .progress-bar__fg,
+body .volume-bar .progress-bar__fg {
+  background-color: var(--ritmo-accent) !important;
+}
+
+body :focus-visible {
+  outline-color: var(--ritmo-emphasis) !important;
+}
+
+/* Keep Spicetify Marketplace tabs, tags, and fallback card art legible across all Ritmo themes. */
+body .marketplace-header {
+  background-color: var(--ritmo-base) !important;
+  color: var(--ritmo-text) !important;
+}
+
+body .marketplace-header-icon-button {
+  background-color: var(--ritmo-card) !important;
+  color: var(--ritmo-text) !important;
+}
+
+body .marketplace-header-icon-button:hover {
+  background-color: var(--ritmo-hover) !important;
+}
+
+body .marketplace-tabBar-active {
+  background-color: var(--ritmo-accent) !important;
+}
+
+body .marketplace-tabBar-active .marketplace-tabBar-headerItemLink {
+  color: var(--ritmo-on-accent) !important;
+  font-weight: 700;
+}
+
+body .marketplace-grid .main-card-draggable .main-card-cardMetadata li.marketplace-card__tag:not([data-tag="external JS"]):not([data-tag="archived"]):not([data-tag="dark"]):not([data-tag="light"]),
+body .marketplace-grid .main-card-draggable .main-card-cardMetadata .marketplace-card__tags-more-btn {
+  background-color: var(--ritmo-tint) !important;
+  color: var(--ritmo-emphasis) !important;
+  border: 1px solid color-mix(in srgb, var(--ritmo-accent) 22%, transparent);
+}
+
+body .main-cardImage-imageWrapper--error {
+  background-color: var(--ritmo-tint) !important;
+  box-shadow: inset 0 0 0 1px var(--ritmo-line) !important;
+}
+
+body .main-cardImage-imageWrapper--error::before {
+  background-color: var(--ritmo-muted) !important;
+  filter: none !important;
+  opacity: .75;
+}
+
+body .main-card-card:hover .main-cardImage-imageWrapper--error::before {
+  opacity: 1;
+}

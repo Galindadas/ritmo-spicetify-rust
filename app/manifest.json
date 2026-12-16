@@ -1,0 +1,9 @@
+{
+  "name": "Ritmo",
+  "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><g fill=\"currentColor\" transform=\"rotate(22 12 12)\"><rect x=\"4\" y=\"9\" width=\"4\" height=\"9\" rx=\"2\"/><rect x=\"10\" y=\"3\" width=\"4\" height=\"18\" rx=\"2\"/><rect x=\"16\" y=\"6\" width=\"4\" height=\"9\" rx=\"2\"/></g></svg>",
+  "active-icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><g fill=\"currentColor\" transform=\"rotate(22 12 12)\"><rect x=\"4\" y=\"9\" width=\"4\" height=\"9\" rx=\"2\"/><rect x=\"10\" y=\"3\" width=\"4\" height=\"18\" rx=\"2\"/><rect x=\"16\" y=\"6\" width=\"4\" height=\"9\" rx=\"2\"/></g></svg>",
+  "subfiles": [],
+  "subfiles_extension": [
+    "ritmo-startup.js"
+  ]
+}

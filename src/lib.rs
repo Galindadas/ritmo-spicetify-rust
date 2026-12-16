@@ -1,0 +1,327 @@
+use core::{fmt::Write as _, ptr, slice};
+
+const OUTPUT_CAPACITY: usize = 512 * 1024;
+static mut OUTPUT: [u8; OUTPUT_CAPACITY] = [0; OUTPUT_CAPACITY];
+static mut OUTPUT_LENGTH: u32 = 0;
+
+#[unsafe(no_mangle)]
+pub extern "C" fn alloc(length: u32) -> u32 {
+    let buffer = vec![0_u8; length as usize].into_boxed_slice();
+    Box::into_raw(buffer) as *mut u8 as u32
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dealloc(pointer: u32, length: u32) {
+    if pointer == 0 || length == 0 { return; }
+    unsafe {
+        let slice = ptr::slice_from_raw_parts_mut(pointer as *mut u8, length as usize);
+        drop(Box::from_raw(slice));
+    }
+}
+
+fn read_utf8(pointer: u32, length: u32) -> String {
+    if pointer == 0 || length == 0 { return String::new(); }
+    let bytes = unsafe { slice::from_raw_parts(pointer as *const u8, length as usize) };
+    String::from_utf8_lossy(bytes).into_owned()
+}
+
+fn escape_html(value: &str) -> String {
+    let mut escaped = String::with_capacity(value.len());
+    for character in value.chars() {
+        match character {
+            '&' => escaped.push_str("&amp;"), '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"), '"' => escaped.push_str("&quot;"),
+            '\'' => escaped.push_str("&#39;"), _ => escaped.push(character),
+        }
+    }
+    escaped
+}
+
+fn publish(html: String) -> u32 {
+    let length = html.len().min(OUTPUT_CAPACITY);
+    unsafe {
+        let destination = ptr::addr_of_mut!(OUTPUT).cast::<u8>();
+        ptr::copy_nonoverlapping(html.as_ptr(), destination, length);
+        ptr::addr_of_mut!(OUTPUT_LENGTH).write(length as u32);
+        destination as u32
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn output_len() -> u32 { unsafe { ptr::addr_of!(OUTPUT_LENGTH).read() } }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_library_item(
+    title_pointer: u32, title_length: u32, subtitle_pointer: u32, subtitle_length: u32,
+    uri_pointer: u32, uri_length: u32, cover_pointer: u32, cover_length: u32,
+) -> u32 {
+    let title = escape_html(&read_utf8(title_pointer, title_length));
+    let kind = read_utf8(subtitle_pointer, subtitle_length);
+    let subtitle = match kind.as_str() {
+        "Liked" => "Biblioteca".to_owned(),
+        "Episodes" => "Episodios guardados".to_owned(),
+        _ => escape_html(&kind),
+    };
+    let uri = escape_html(&read_utf8(uri_pointer, uri_length));
+    let cover = read_utf8(cover_pointer, cover_length);
+    let art = if cover.starts_with("https://") || cover.starts_with("http://") {
+        format!("<img src='{}' alt='' loading='lazy'>", escape_html(&cover))
+    } else { "<span aria-hidden='true'>♫</span>".to_owned() };
+    let mut html = String::with_capacity(640);
+    let _ = write!(html,
+        "<button class='ritmo-card' data-uri='{uri}' data-kind='{subtitle}' data-filter-text='{title} {subtitle}' title='{title}'>\
+         <span class='ritmo-card-art'>{art}<span class='ritmo-card-play' aria-hidden='true'>▶</span></span>\
+         <span class='ritmo-card-title'>{title}</span><span class='ritmo-card-subtitle'>{subtitle}</span></button>");
+    publish(html)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_entity_link(
+    name_pointer: u32, name_length: u32, uri_pointer: u32, uri_length: u32,
+    kind_pointer: u32, kind_length: u32,
+) -> u32 {
+    let name = escape_html(&read_utf8(name_pointer, name_length));
+    let uri = escape_html(&read_utf8(uri_pointer, uri_length));
+    let kind = read_utf8(kind_pointer, kind_length);
+    let mut html = String::with_capacity(name.len() + uri.len() + 160);
+    if matches!(kind.as_str(), "artist" | "album") && uri.starts_with(&format!("spotify:{kind}:")) {
+        let _ = write!(html, "<button class='ritmo-entity-link ritmo-{kind}-link' data-open-{kind}='{uri}' aria-label='Abrir {kind} {name}'>{name}</button>");
+    } else {
+        let _ = write!(html, "<span class='ritmo-entity-link'>{name}</span>");
+    }
+    publish(html)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_track_item(
+    title_pointer: u32, title_length: u32, artist_markup_pointer: u32, artist_markup_length: u32,
+    album_markup_pointer: u32, album_markup_length: u32, uri_pointer: u32, uri_length: u32,
+    cover_pointer: u32, cover_length: u32, index: u32, duration_ms: u32,
+) -> u32 {
+    let title = escape_html(&read_utf8(title_pointer, title_length));
+    let artist_markup = read_utf8(artist_markup_pointer, artist_markup_length);
+    let album_markup = read_utf8(album_markup_pointer, album_markup_length);
+    let uri = escape_html(&read_utf8(uri_pointer, uri_length));
+    let cover = read_utf8(cover_pointer, cover_length);
+    let seconds = duration_ms / 1000;
+    let duration = if duration_ms > 0 {
+        format!("{}:{:02}", seconds / 60, seconds % 60)
+    } else { String::new() };
+    let art = if cover.starts_with("https://") || cover.starts_with("http://") {
+        format!("<img src='{}' alt='' loading='lazy'>", escape_html(&cover))
+    } else { "<span aria-hidden='true'>♫</span>".to_owned() };
+    let mut html = String::with_capacity(560);
+    let _ = write!(html,
+        "<article class='ritmo-track' data-track-row data-track-uri='{uri}'>\
+         <button type='button' class='ritmo-track-index' data-track-select='{index}' aria-label='Seleccionar {title}' aria-pressed='false'>{index}</button>\
+         <button class='ritmo-track-art' data-play-track='{uri}' aria-label='Reproducir {title}'>{art}</button>\
+         <span class='ritmo-track-copy'><button class='ritmo-track-title' data-play-track='{uri}'>{title}</button><small>{artist_markup}</small></span><span class='ritmo-track-album'>{album_markup}</span>\
+         <span class='ritmo-track-duration'>{duration}</span><button class='ritmo-track-play' data-play-track='{uri}' aria-label='Reproducir {title}'>▶</button></article>");
+    publish(html)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_detail(
+    title_pointer: u32, title_length: u32, subtitle_pointer: u32, subtitle_length: u32,
+    cover_pointer: u32, cover_length: u32, kind_pointer: u32, kind_length: u32,
+) -> u32 {
+    let title = escape_html(&read_utf8(title_pointer, title_length));
+    let subtitle = escape_html(&read_utf8(subtitle_pointer, subtitle_length));
+    let kind = escape_html(&read_utf8(kind_pointer, kind_length));
+    let (label, items, item, secondary) = match kind.as_str() {
+        "Show" => ("Podcast", "Episodios", "Episodio", "Programa"),
+        "Episodes" => ("Episodios guardados", "Episodios", "Episodio", "Programa"),
+        "Liked" => ("Biblioteca", "Canciones", "Canción", "Álbum"),
+        "Playlist" => ("Playlist", "Canciones", "Canción", "Álbum"),
+        "Artist" => ("Artista", "Canciones", "Canción", "Álbum"),
+        "Album" => ("Álbum", "Canciones", "Canción", "Álbum"),
+        _ => (kind.as_str(), "Canciones", "Canción", "Álbum"),
+    };
+    let native_show = if kind == "Show" {
+        "<button type='button' class='ritmo-back' data-action='open-native'>Abrir en Spotify ↗</button>"
+    } else { "" };
+    let items_lower = items.to_lowercase();
+    let cover = read_utf8(cover_pointer, cover_length);
+    let art = if cover.starts_with("https://") || cover.starts_with("http://") {
+        format!("<img src='{}' alt='' loading='lazy'>", escape_html(&cover))
+    } else { "<span aria-hidden='true'>♫</span>".to_owned() };
+    let mut html = String::with_capacity(4096);
+    let _ = write!(html,
+        "<section class='ritmo-detail' data-collection-kind='{kind}'><button class='ritmo-back' data-action='back'>‹ <span>Tu música</span></button>\
+         <header class='ritmo-detail-hero'><div class='ritmo-detail-cover'>{art}</div><div class='ritmo-detail-copy'>\
+         <p class='ritmo-eyebrow'>{label}</p><h1 tabindex='-1'>{title}</h1><p class='ritmo-detail-byline'>{subtitle}</p>\
+         </div></header><div class='ritmo-detail-actions'><button class='ritmo-detail-play' data-action='play-context'>▶ <span>Reproducir</span></button>{native_show}</div>\
+         <div class='ritmo-track-heading'><h2>{items} <small data-track-count></small></h2>\
+         <div class='ritmo-selection-actions'><span data-selection-count>0 seleccionadas</span>\
+         <button data-action='select-all'>Seleccionar todas</button><button data-action='queue-selected' disabled data-queue-selected>Añadir a la cola</button></div></div>\
+         <label class='ritmo-search ritmo-track-search'><span aria-hidden='true'>⌕</span><input type='search' data-track-search aria-label='Filtrar {items_lower}' placeholder='Filtrar {items_lower}'></label>\
+         <div class='ritmo-track-columns' aria-hidden='true'><span class='ritmo-track-column-title'>{item}</span><span class='ritmo-track-album'>{secondary}</span><span class='ritmo-track-duration'>Tiempo</span></div>\
+         <div class='ritmo-track-list' data-track-list></div>\
+         <div class='ritmo-library-pagination'><button type='button' data-action='track-more' data-track-more hidden>Mostrar más {items_lower}</button></div>\
+         <p class='ritmo-empty' data-track-no-results hidden>No hay {items_lower} que coincidan con el filtro.</p>\
+         <p class='ritmo-empty' data-detail-empty hidden>No se encontraron {items_lower} para mostrar.</p>\
+         <section class='ritmo-detail-releases' data-detail-releases hidden><h2>{}</h2><div class='ritmo-grid'></div></section></section>",
+        if kind == "Artist" { "Discografía" } else { "Más de este artista" });
+    publish(html)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_lyric_line(
+    text_pointer: u32, text_length: u32, index: u32, active: u32,
+) -> u32 {
+    let text = escape_html(&read_utf8(text_pointer, text_length));
+    let class = if active == 1 { "ritmo-lyric-line is-active" } else { "ritmo-lyric-line" };
+    let mut html = String::with_capacity(text.len() + 160);
+    let _ = write!(html,
+        "<p class='{class}' data-lyric-index='{index}' aria-current='{}'>{text}</p>",
+        if active == 1 { "true" } else { "false" });
+    publish(html)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_lyrics_panel(
+    title_pointer: u32, title_length: u32, lines_pointer: u32, lines_length: u32,
+    active_pointer: u32, active_length: u32,
+) -> u32 {
+    let title = escape_html(&read_utf8(title_pointer, title_length));
+    let active = escape_html(&read_utf8(active_pointer, active_length));
+    let lines = read_utf8(lines_pointer, lines_length);
+    let body = if lines.is_empty() {
+        "<p class='ritmo-lyrics-empty'>Las letras aparecerán cuando Spicy Lyrics las cargue en «Vista Sonando».</p>".to_owned()
+    } else { lines };
+    let mut html = String::with_capacity(1024 + body.len());
+    let _ = write!(html,
+        "<section class='ritmo-lyrics' data-lyrics-panel aria-label='Letras sincronizadas'>\
+         <header><div><p class='ritmo-eyebrow'>LETRAS</p><h2>{title}</h2></div>\
+         <span class='ritmo-lyrics-sync'><i></i>{active}</span></header>\
+         <div class='ritmo-lyrics-viewport' data-lyrics-content>{body}</div></section>");
+    publish(html)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_sidebar() -> u32 {
+    publish("<section class='ritmo-side-panel' aria-label='Biblioteca de Ritmo'>\
+      <header><h2>Tu biblioteca</h2><button type='button' data-ritmo-side-native>Ver en Spotify</button></header>\
+      <label class='ritmo-search'><span aria-hidden='true'>⌕</span><input type='search' data-ritmo-side-query aria-label='Buscar en la biblioteca lateral' placeholder='Buscar en tu biblioteca'></label>\
+      <div class='ritmo-side-filters' aria-label='Tipos de contenido'>\
+        <button type='button' data-ritmo-side-kind='all' aria-pressed='true'>Todo</button><button type='button' data-ritmo-side-kind='playlist'>Listas</button>\
+        <button type='button' data-ritmo-side-kind='album'>Álbumes</button><button type='button' data-ritmo-side-kind='artist'>Artistas</button>\
+        <button type='button' data-ritmo-side-kind='show'>Podcasts</button>\
+      </div>\
+      <div class='ritmo-side-scroll'><div data-ritmo-side-items></div><p data-ritmo-side-status role='status'></p>\
+      <button type='button' class='ritmo-side-more' data-ritmo-side-more hidden>Mostrar más</button></div>\
+    </section>".to_owned())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_sidebar_item(
+    name_pointer: u32, name_length: u32, uri_pointer: u32, uri_length: u32,
+    image_pointer: u32, image_length: u32, kind_pointer: u32, kind_length: u32,
+) -> u32 {
+    let name = escape_html(&read_utf8(name_pointer, name_length));
+    let uri = escape_html(&read_utf8(uri_pointer, uri_length));
+    let image = read_utf8(image_pointer, image_length);
+    let kind = read_utf8(kind_pointer, kind_length);
+    let label = match kind.as_str() {
+        "playlist" => "Lista",
+        "album" => "Álbum",
+        "artist" => "Artista",
+        "show" => "Podcast",
+        "episodes" => "Episodios guardados",
+        "liked" => "Biblioteca",
+        _ => "Biblioteca",
+    };
+    let art = if image.starts_with("https://") || image.starts_with("http://") {
+        format!("<img src='{}' alt='' loading='lazy'>", escape_html(&image))
+    } else { "<span aria-hidden='true'>♫</span>".to_owned() };
+    publish(format!("<button type='button' class='ritmo-side-item' data-ritmo-side-uri='{uri}' title='{name}'>\
+      <span class='ritmo-side-art' data-kind='{kind}'>{art}</span><span class='ritmo-side-copy'><b>{name}</b><small>{label}</small></span></button>"))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_theme_picker() -> u32 {
+    let mut html = String::from("<section class='ritmo-theme-picker' data-ritmo-theme-picker hidden aria-labelledby='ritmo-theme-title'>\
+        <header><h2 id='ritmo-theme-title' tabindex='-1'>Tema de Ritmo</h2>\
+        <button type='button' class='ritmo-side-switch' data-action='close-theme'>Cerrar</button></header>\
+        <div class='ritmo-theme-options' role='group' aria-label='Temas disponibles'>");
+    for (id, name) in [
+        ("violeta", "Violeta"),
+        ("oscuro", "Oscuro"),
+        ("blanco", "Blanco"),
+        ("jade", "Jade"),
+        ("oceano", "Océano"),
+        ("carmesi", "Carmesí"),
+        ("ambar", "Ámbar"),
+        ("nordico", "Nórdico"),
+        ("medianoche", "Medianoche"),
+        ("crema", "Crema"),
+    ] {
+        let _ = write!(html, "<button type='button' class='ritmo-theme-option' data-ritmo-theme='{id}' aria-pressed='false'>\
+            <span class='ritmo-theme-swatch' aria-hidden='true'><i></i><i></i></span><span>{name}</span></button>");
+    }
+    html.push_str("</div></section>");
+    publish(html)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_transport() -> u32 {
+    publish("<section class='ritmo-transport' aria-label='Reproducción en Ritmo'>\
+      <div class='ritmo-transport-title' data-transport-title></div>\
+      <div class='ritmo-transport-buttons'>\
+        <button type='button' data-action='previous' aria-label='Pista anterior' title='Pista anterior'>⏮</button>\
+        <button type='button' class='ritmo-transport-play' data-action='transport-play' aria-label='Reproducir' title='Reproducir'>▶</button>\
+        <button type='button' data-action='next' aria-label='Pista siguiente' title='Pista siguiente'>⏭</button>\
+      </div>\
+      <div class='ritmo-transport-timeline'>\
+        <span data-progress-now>00:00</span><input type='range' data-progress min='0' max='1000' value='0' disabled aria-label='Posición de reproducción'><span data-progress-total>00:00</span>\
+      </div>\
+      <label class='ritmo-transport-volume'><span>Volumen</span><input type='range' data-volume min='0' max='100' value='0' aria-label='Volumen en Ritmo'></label>\
+      <div class='ritmo-transport-extras'>\
+        <button type='button' class='ritmo-side-switch' data-action='toggle-lyrics' aria-pressed='false'>Letras</button>\
+        <button type='button' class='ritmo-side-switch' data-action='toggle-sidebar' aria-pressed='false' hidden>Biblioteca</button>\
+      </div>\
+    </section>".to_owned())
+}
+
+/// Render only Ritmo's central page. Spotify supplies the surrounding shell,
+/// library, lyrics panel, and playback bar.
+#[unsafe(no_mangle)]
+pub extern "C" fn render(
+    title_pointer: u32, title_length: u32, artist_markup_pointer: u32, artist_markup_length: u32,
+    cover_pointer: u32, cover_length: u32,
+    _progress_ms: u32, _duration_ms: u32, is_playing: u32, _is_liked: u32,
+    _shuffle: u32, _repeat_mode: u32, _volume: u32,
+) -> u32 {
+    let raw_title = read_utf8(title_pointer, title_length);
+    let title = escape_html(if raw_title.trim().is_empty() { "Elige algo para escuchar" } else { &raw_title });
+    let artist_markup = read_utf8(artist_markup_pointer, artist_markup_length);
+    let cover = read_utf8(cover_pointer, cover_length);
+    let artwork = if cover.starts_with("https://") || cover.starts_with("http://") {
+        format!("<img src='{}' alt='' loading='lazy'>", escape_html(&cover))
+    } else { "<span class='ritmo-hero-note' aria-hidden='true'>♫</span>".to_owned() };
+    let play_icon = if is_playing == 1 { "Ⅱ" } else { "▶" };
+    let play_label = if is_playing == 1 { "Pausar" } else { "Reproducir" };
+    let artist_markup = if artist_markup.is_empty() {
+        "<span class='ritmo-artist-link'>Tu música te espera</span>".to_owned()
+    } else { artist_markup };
+
+    let mut html = String::with_capacity(8192);
+    let _ = write!(html,
+        "<section class='ritmo-page' aria-label='Ritmo'>\
+         <section class='ritmo-hero' aria-label='Reproducción actual'><div class='ritmo-hero-art'>{artwork}</div>\
+         <div class='ritmo-hero-copy'><p class='ritmo-now-label'>En reproducción</p><h2>{title}</h2><p class='ritmo-artist'>{artist_markup}</p>\
+         <button class='ritmo-play' data-action='play' aria-label='{play_label}' title='{play_label}'>{play_icon}<span>{play_label}</span></button></div>\
+         </section>\
+         <section class='ritmo-library'><div class='ritmo-section-top'><h1>Tu música</h1>\
+         <div class='ritmo-library-tools'><label class='ritmo-search'><span aria-hidden='true'>⌕</span><input type='search' data-library-search placeholder='Buscar en tu música' aria-label='Buscar en tu música'></label>\
+         <div class='ritmo-view-switch' role='group' aria-label='Vista de la biblioteca'><button type='button' data-library-view='covers' aria-pressed='true'>Carátulas</button><button type='button' data-library-view='list' aria-pressed='false'>Lista</button></div></div></div>\
+         <nav class='ritmo-filters' aria-label='Filtrar música'><button class='is-active' data-filter-kind='all'>Todo</button>\
+         <button data-filter-kind='playlist'>Listas</button><button data-filter-kind='album'>Álbumes</button>\
+         <button data-filter-kind='artist'>Artistas</button><button data-filter-kind='show'>Podcasts</button></nav>\
+         <div class='ritmo-grid' data-library-grid></div>\
+         <p class='ritmo-empty' data-empty hidden>Todavía no hay elementos que mostrar.</p>\
+         <div class='ritmo-library-pagination'><p class='ritmo-count' data-library-count aria-live='polite'></p>\
+         <button type='button' data-action='library-more' data-library-more hidden>Mostrar más</button></div></section>\
+         </section>");
+    publish(html)
+}

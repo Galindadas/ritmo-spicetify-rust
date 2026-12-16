@@ -1,0 +1,400 @@
+.ritmo-root {
+  --rt-bg: var(--ritmo-base);
+  --rt-surface: var(--ritmo-panel);
+  --rt-card: var(--ritmo-card);
+  --rt-line: var(--ritmo-line);
+  --rt-text: var(--ritmo-text);
+  --rt-muted: var(--ritmo-muted);
+  --rt-soft: var(--ritmo-muted);
+  --rt-mint: var(--ritmo-accent);
+  --rt-coral: #f07c70;
+  min-height: 100%;
+  padding: clamp(20px, 3vw, 42px);
+  box-sizing: border-box;
+  color: var(--rt-text);
+  font-family: Inter, "Segoe UI", sans-serif;
+  background: radial-gradient(ellipse at 82% -15%, color-mix(in srgb, var(--ritmo-accent) 12%, transparent), transparent 39%),
+              linear-gradient(160deg, var(--ritmo-panel), var(--ritmo-base) 60%);
+}
+.ritmo-root *, .ritmo-root *::before, .ritmo-root *::after { box-sizing: border-box; }
+.ritmo-page { width: min(100%, 1120px); min-height: 100%; margin: 0 auto; }
+.ritmo-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin: 0 0 24px; }
+.ritmo-eyebrow { margin: 0 0 8px; color: var(--rt-mint); font-size: 10px; font-weight: 720; letter-spacing: .13em; }
+.ritmo-heading h1 { margin: 0; font-size: clamp(28px, 4vw, 44px); font-weight: 760; letter-spacing: -.055em; line-height: 1.04; }
+.ritmo-intro { margin: 9px 0 0; color: var(--rt-muted); font-size: 13px; }
+.ritmo-status { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; border: 1px solid var(--rt-line); border-radius: 999px; color: var(--ritmo-muted); font-size: 11px; white-space: nowrap; }
+.ritmo-status i { width: 7px; height: 7px; border-radius: 50%; background: var(--rt-mint); box-shadow: 0 0 12px rgba(131,223,207,.5); }
+.ritmo-hero { position: relative; display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); align-items: center; gap: clamp(22px, 4vw, 48px); min-height: 246px; overflow: hidden; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--rt-line); border-radius: 18px; background: linear-gradient(112deg, var(--ritmo-tint), var(--ritmo-panel) 58%, var(--ritmo-card)); box-shadow: 0 18px 55px rgba(0,0,0,.18); }
+.ritmo-hero-art { position: relative; z-index: 1; width: min(100%, 202px); aspect-ratio: 1; overflow: hidden; border-radius: 13px; background: linear-gradient(145deg, var(--ritmo-hover), var(--ritmo-tint)); box-shadow: 0 12px 30px rgba(0,0,0,.23); }
+.ritmo-hero-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ritmo-hero-note { display: grid; width: 100%; height: 100%; place-items: center; color: var(--rt-mint); font-size: 66px; }
+.ritmo-hero-copy { position: relative; z-index: 1; min-width: 0; }
+.ritmo-hero-copy h2 { margin: 4px 0 7px; font-weight: 760; letter-spacing: -.045em; }
+.ritmo-artist { overflow: hidden; margin: 0; color: var(--ritmo-muted); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.ritmo-play { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; margin-top: 21px; padding: 0 19px; border: 0; border-radius: 999px; background: var(--rt-mint); color: var(--ritmo-on-accent); cursor: pointer; font: inherit; font-size: 12px; font-weight: 730; transition: background-color .16s ease, transform .16s ease; }
+.ritmo-play:hover { transform: translateY(-1px); background: var(--ritmo-emphasis); }
+.ritmo-play:active { transform: translateY(0); }
+.ritmo-play span { min-width: 55px; text-align: left; }
+.ritmo-hero-glow { position: absolute; right: -100px; bottom: -240px; width: 430px; height: 430px; border-radius: 50%; background: color-mix(in srgb, var(--ritmo-accent) 10%, transparent); filter: blur(7px); pointer-events: none; }
+.ritmo-lyrics { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 235px; max-height: 340px; margin-top: 16px; overflow: hidden; border: 1px solid var(--rt-line); border-radius: 15px; background: linear-gradient(120deg, var(--ritmo-tint), var(--ritmo-panel)); }
+.ritmo-lyrics > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px 8px; }
+.ritmo-lyrics h2 { overflow: hidden; margin: 0; font-size: 15px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.ritmo-lyrics .ritmo-eyebrow { margin-bottom: 4px; }
+.ritmo-lyrics-sync { display: inline-flex; align-items: center; gap: 7px; color: var(--rt-muted); font-size: 10px; white-space: nowrap; }
+.ritmo-lyrics-sync i { width: 6px; height: 6px; border-radius: 50%; background: var(--rt-soft); }
+.ritmo-lyrics:has([aria-current="true"]) .ritmo-lyrics-sync i { background: var(--rt-mint); }
+.ritmo-lyrics-viewport { min-height: 0; padding: 10px 18px 18px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(180,205,200,.22) transparent; }
+.ritmo-lyric-line { margin: 0; padding: 7px 0; color: var(--ritmo-muted); font-size: clamp(14px, 1.7vw, 19px); font-weight: 650; line-height: 1.3; transition: color .18s ease, transform .18s ease; }
+.ritmo-lyric-line.is-active { color: var(--ritmo-emphasis); transform: translateX(4px); }
+.ritmo-lyrics-empty { max-width: 430px; margin: 0; padding: 16px 0; color: var(--rt-muted); font-size: 12px; line-height: 1.6; }
+.ritmo-library { margin-top: clamp(28px, 4vw, 42px); }
+.ritmo-section-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 15px; }
+.ritmo-section-top .ritmo-eyebrow { margin-bottom: 5px; }
+.ritmo-section-top h2 { margin: 0; font-size: 21px; letter-spacing: -.035em; }
+.ritmo-search { display: flex; align-items: center; gap: 8px; width: min(100%, 250px); height: 36px; padding: 0 11px; border: 1px solid var(--rt-line); border-radius: 9px; background: color-mix(in srgb, var(--ritmo-text) 3.5%, transparent); color: var(--rt-soft); }
+.ritmo-search:focus-within { border-color: color-mix(in srgb, var(--ritmo-accent) 45%, transparent); }
+.ritmo-search span { font-size: 19px; line-height: 1; }
+.ritmo-search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--rt-text); font: inherit; font-size: 11px; }
+.ritmo-search input::placeholder { color: var(--ritmo-muted); }
+.ritmo-filters { display: flex; gap: 7px; overflow: auto; margin-bottom: 16px; scrollbar-width: none; }
+.ritmo-filters::-webkit-scrollbar { display: none; }
+.ritmo-filters button { flex: 0 0 auto; min-height: 30px; padding: 0 13px; border: 1px solid var(--rt-line); border-radius: 999px; background: color-mix(in srgb, var(--ritmo-text) 3.5%, transparent); color: var(--ritmo-muted); cursor: pointer; font: inherit; font-size: 11px; transition: background-color .14s ease, color .14s ease, border-color .14s ease; }
+.ritmo-filters button:hover { border-color: color-mix(in srgb, var(--ritmo-accent) 32%, transparent); color: var(--ritmo-text); }
+.ritmo-filters button.is-active { border-color: transparent; background: #d7eee8; color: #172321; font-weight: 700; }
+.ritmo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.ritmo-card { position: relative; min-width: 0; padding: 10px; overflow: hidden; border: 1px solid transparent; border-radius: 12px; background: rgba(255,255,255,.045); color: var(--rt-text); text-align: left; cursor: pointer; transition: background-color .16s ease, border-color .16s ease, transform .16s ease; }
+.ritmo-card:hover { transform: translateY(-2px); border-color: rgba(220,244,238,.1); background: rgba(255,255,255,.09); }
+.ritmo-card[hidden] { display: none; }
+.ritmo-card-art { position: relative; display: grid; width: 100%; aspect-ratio: 1; place-items: center; overflow: hidden; border-radius: 8px; background: linear-gradient(145deg, #314247, #222b30); color: var(--rt-mint); font-size: 34px; }
+.ritmo-card-art img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .24s ease; }
+.ritmo-card:hover .ritmo-card-art img { transform: scale(1.035); }
+.ritmo-card-mosaic { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 2px; overflow: hidden; background: var(--ritmo-panel); }
+.ritmo-card-mosaic img { min-width: 0; min-height: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .24s ease; }
+.ritmo-card:hover .ritmo-card-mosaic img { transform: scale(1.035); }
+.ritmo-card-play { position: absolute; right: 9px; bottom: 9px; display: grid; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: var(--rt-mint); color: #10201d; font-size: 14px; opacity: 0; transform: translateY(4px); transition: opacity .16s ease, transform .16s ease; box-shadow: 0 5px 15px rgba(0,0,0,.28); }
+.ritmo-card:hover .ritmo-card-play, .ritmo-card:focus-visible .ritmo-card-play { opacity: 1; transform: translateY(0); }
+.ritmo-card-title { display: block; overflow: hidden; margin-top: 11px; font-size: 12px; font-weight: 670; text-overflow: ellipsis; white-space: nowrap; }
+.ritmo-card-subtitle { display: block; overflow: hidden; margin-top: 4px; color: var(--rt-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.ritmo-card[data-kind='Artist'] .ritmo-card-art, .ritmo-card[data-kind='artist'] .ritmo-card-art { border-radius: 50%; }
+.ritmo-detail { width: min(100%, 1120px); min-height: 100%; margin: 0 auto; }
+.ritmo-back { display: inline-flex; align-items: center; gap: 7px; padding: 5px 0; border: 0; background: none; color: var(--ritmo-muted); cursor: pointer; font: inherit; font-size: 12px; }
+.ritmo-back:hover { color: var(--ritmo-text); }
+.ritmo-back:first-letter { font-size: 23px; }
+.ritmo-detail-hero { display: flex; align-items: end; gap: clamp(20px, 4vw, 40px); margin: 15px 0 32px; padding: clamp(18px, 3vw, 30px); border-radius: 16px; background: linear-gradient(120deg, #293d40, #1a272b 72%); }
+.ritmo-detail-cover { flex: 0 0 min(24vw, 210px); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: linear-gradient(145deg, #31474b, #202c30); color: var(--rt-mint); font-size: 54px; }
+.ritmo-detail-cover img { width: 100%; height: 100%; object-fit: cover; }
+.ritmo-detail-copy { min-width: 0; padding-bottom: 4px; }
+.ritmo-detail-copy h1 { margin: 0; overflow-wrap: anywhere; font-size: clamp(28px, 5vw, 58px); letter-spacing: -.055em; line-height: 1.05; }
+.ritmo-detail-copy > p:not(.ritmo-eyebrow) { margin: 8px 0 0; color: var(--rt-muted); font-size: 13px; }
+.ritmo-detail-play { display: inline-flex; align-items: center; gap: 9px; min-height: 39px; margin-top: 18px; padding: 0 17px; border: 0; border-radius: 999px; background: var(--rt-mint); color: var(--ritmo-on-accent); cursor: pointer; font: inherit; font-size: 12px; font-weight: 720; }
+.ritmo-detail-play:hover { background: var(--ritmo-emphasis); }
+.ritmo-track-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.ritmo-track-heading h2 { margin: 0; font-size: 21px; letter-spacing: -.035em; }
+.ritmo-selection-actions { display: flex; align-items: center; justify-content: end; gap: 8px; color: var(--rt-muted); font-size: 10px; }
+.ritmo-selection-actions button { min-height: 30px; padding: 0 11px; border: 1px solid var(--rt-line); border-radius: 999px; background: color-mix(in srgb, var(--ritmo-text) 3.5%, transparent); color: var(--rt-text); cursor: pointer; font: inherit; font-size: 10px; }
+.ritmo-selection-actions button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--ritmo-accent) 40%, transparent); }
+.ritmo-selection-actions button:disabled { opacity: .42; cursor: default; }
+.ritmo-track-list { display: grid; gap: 4px; padding-block-start: 8px; }
+.ritmo-track { align-items: center; padding-block: 9px; border-radius: 8px; color: var(--rt-text); cursor: default; }
+.ritmo-track:hover { background: color-mix(in srgb, var(--ritmo-text) 7%, transparent); }
+.ritmo-track.is-selected { background: color-mix(in srgb, var(--ritmo-accent) 11%, transparent); box-shadow: inset 2px 0 var(--rt-mint); }
+.ritmo-track-index { grid-column: number; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--rt-soft); font: inherit; font-size: 11px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.ritmo-track-index:hover, .ritmo-track-index[aria-pressed="true"] { color: var(--rt-mint); background: color-mix(in srgb, var(--rt-mint) 12%, transparent); }
+.ritmo-track-art { width: 42px; height: 42px; display: grid; place-items: center; overflow: hidden; border: 0; border-radius: 5px; background: var(--ritmo-tint); color: var(--rt-mint); cursor: pointer; }
+.ritmo-track-art img { width: 100%; height: 100%; object-fit: cover; }
+.ritmo-track-copy { display: grid; min-width: 0; row-gap: 3px; }
+.ritmo-track-title { display: block; width: fit-content; max-width: 100%; overflow: hidden; padding: 1px 0; border: 0; background: transparent; color: var(--rt-text); text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; font: inherit; font-size: 12px; font-weight: 650; line-height: 1.4; }
+.ritmo-track-title:hover { color: var(--rt-mint); }
+.ritmo-track-copy small { min-width: 0; margin: 0; color: var(--rt-muted); }
+.ritmo-entity-link { max-width: 100%; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+button.ritmo-entity-link { padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; }
+button.ritmo-entity-link:hover { color: var(--rt-mint); text-decoration: underline; text-underline-offset: 2px; }
+.ritmo-track-album { min-width: 0; overflow: hidden; color: var(--rt-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.ritmo-artist { display: flex; min-width: 0; gap: 5px; }
+.ritmo-artist-link { max-width: 100%; overflow: hidden; color: inherit; text-overflow: ellipsis; white-space: nowrap; }
+button.ritmo-artist-link { padding: 0; border: 0; background: transparent; color: var(--ritmo-muted); cursor: pointer; font: inherit; font-size: inherit; }
+button.ritmo-artist-link:hover { color: var(--rt-mint); text-decoration: underline; text-underline-offset: 3px; }
+.ritmo-track-play { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--rt-mint); opacity: 0; cursor: pointer; }
+.ritmo-track:hover .ritmo-track-play, .ritmo-track:focus-within .ritmo-track-play { opacity: 1; }
+.ritmo-detail-loading, .ritmo-detail-error { margin: 10px 0; color: var(--rt-muted); font-size: 12px; }
+.ritmo-detail-error { color: #ffaaa0; }
+.ritmo-empty { margin: 12px 0 0; padding: 28px 16px; border: 1px dashed var(--rt-line); border-radius: 12px; color: var(--rt-muted); text-align: center; font-size: 12px; }
+.ritmo-empty[hidden] { display: none; }
+.ritmo-count { margin: 17px 0 0; color: var(--rt-soft); font-size: 10px; }
+.ritmo-footer { display: flex; justify-content: space-between; gap: 14px; margin-top: 28px; padding: 15px 0 3px; border-top: 1px solid var(--rt-line); color: var(--rt-soft); font-size: 10px; }
+.ritmo-footer b { color: var(--ritmo-muted); font-weight: 650; }
+.ritmo-footer i { margin-left: 5px; font-style: normal; }
+.ritmo-loading, .ritmo-error { padding: 24px; color: var(--rt-muted); }
+.ritmo-error { color: #ffc9c0; }
+.ritmo-root button:focus-visible, .ritmo-root input:focus-visible { outline: 2px solid #a1e9d8; outline-offset: 3px; }
+
+@media (max-width: 700px) {
+  .ritmo-root { padding: 18px 14px; }
+  .ritmo-heading { align-items: flex-start; }
+  .ritmo-status { margin-top: 2px; padding: 7px 9px; font-size: 0; }
+  .ritmo-status i { width: 8px; height: 8px; }
+  .ritmo-hero { grid-template-columns: 112px minmax(0,1fr); gap: 16px; min-height: 160px; padding: 15px; }
+  .ritmo-hero-art { border-radius: 9px; }
+  .ritmo-hero-note { font-size: 42px; }
+  .ritmo-play { min-height: 36px; margin-top: 13px; padding: 0 14px; }
+  .ritmo-section-top { align-items: stretch; flex-direction: column; }
+  .ritmo-search { width: 100%; }
+  .ritmo-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+  .ritmo-card { padding: 7px; }
+  .ritmo-card-play { width: 32px; height: 32px; opacity: 1; transform: none; }
+  .ritmo-footer { flex-direction: column; gap: 6px; }
+  .ritmo-lyrics { min-height: 190px; max-height: 290px; }
+  .ritmo-lyrics > header, .ritmo-lyrics-viewport { padding-right: 13px; padding-left: 13px; }
+  .ritmo-detail-hero { align-items: center; gap: 15px; margin-bottom: 24px; padding: 14px; }
+  .ritmo-detail-cover { flex-basis: 110px; border-radius: 8px; font-size: 35px; }
+  .ritmo-detail-copy h1 { font-size: clamp(20px, 6vw, 30px); }
+  .ritmo-detail-play { min-height: 34px; margin-top: 12px; padding: 0 13px; }
+  .ritmo-track-heading { align-items: flex-start; flex-direction: column; }
+  .ritmo-selection-actions { flex-wrap: wrap; justify-content: flex-start; }
+  .ritmo-track-play { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ritmo-root *, .ritmo-root *::before, .ritmo-root *::after { transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+.ritmo-detail { container: ritmo-detail / inline-size; }
+.ritmo-detail-hero {
+  display: grid;
+  grid-template-columns: clamp(80px, 23cqi, 168px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(14px, 4cqi, 32px);
+  padding: clamp(12px, 3cqi, 24px);
+  margin: 12px 0 25px;
+  border: 1px solid var(--rt-line);
+  background: linear-gradient(125deg, #263c3e, #18272b 72%);
+}
+.ritmo-detail-cover { width: 100%; }
+.ritmo-detail-copy h1 {
+  font-size: clamp(22px, 6.4cqi, 48px);
+  line-height: 1.08;
+  letter-spacing: -.035em;
+  text-wrap: pretty;
+}
+.ritmo-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 22px; }
+.ritmo-detail-actions .ritmo-detail-play { margin: 0; }
+.ritmo-track-heading { align-items: center; flex-flow: row wrap; gap: 10px 16px; }
+.ritmo-selection-actions { flex-wrap: wrap; justify-content: flex-start; min-width: 0; font-size: 11px; }
+.ritmo-selection-actions button { min-height: 32px; font-size: 12px; }
+.ritmo-track-columns, .ritmo-track {
+  display: grid;
+  grid-template-columns: [number] 28px [art] 36px [title] minmax(0, 1fr) [album] minmax(72px, .42fr) [duration] 48px [play] 30px;
+  gap: 8px;
+  padding-inline: 8px;
+}
+.ritmo-track-columns {
+  padding-block: 8px;
+  border-bottom: 1px solid var(--rt-line);
+  color: var(--rt-muted);
+  font-size: 11px;
+}
+.ritmo-track-column-title, .ritmo-track-copy { grid-column: title; }
+.ritmo-track { min-height: 48px; }
+.ritmo-track-art { grid-column: art; width: 100%; height: auto; aspect-ratio: 1; padding: 0; }
+.ritmo-track-title { font-size: 13px; }
+.ritmo-track-copy small { display: block; line-height: 1.5; font-size: 11px; white-space: normal; }
+.ritmo-track-album { grid-column: album; display: block; font-size: 11px; }
+.ritmo-track-duration { grid-column: duration; color: var(--rt-muted); text-align: end; font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ritmo-track.is-context-track:not(.is-selected) { background: color-mix(in srgb, var(--rt-mint) 12%, transparent); }
+.ritmo-track.is-context-track .ritmo-track-title { color: var(--rt-mint); }
+.ritmo-detail-releases { margin-block: 28px 12px; }
+.ritmo-detail-releases h2 { margin: 0 0 12px; }
+.ritmo-detail[data-collection-kind="Album"] :is(.ritmo-track, .ritmo-track-columns) {
+  grid-template-columns: [number] 28px [title] minmax(0, 1fr) [duration] 48px [play] 30px;
+}
+.ritmo-detail[data-collection-kind="Album"] :is(.ritmo-track-art, .ritmo-track-album) { display: none; }
+.ritmo-track-play { grid-column: play; opacity: .7; }
+.ritmo-track[hidden], [data-track-no-results][hidden] { display: none; }
+.ritmo-track-heading h2 small {
+  margin-inline-start: 5px;
+  color: var(--rt-muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+.ritmo-track-search { margin-block: 0 8px; }
+.ritmo-library-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ritmo-library-pagination button {
+  margin-top: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--rt-line);
+  border-radius: 999px;
+  background: var(--ritmo-card);
+  color: var(--rt-text);
+  cursor: pointer;
+}
+.ritmo-library-pagination button:hover { background: var(--ritmo-hover); }
+
+.ritmo-transport {
+  position: sticky;
+  top: 8px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  width: min(100%, 1120px);
+  margin: 0 auto 20px;
+  padding: 8px 12px;
+  border: 1px solid var(--rt-line);
+  border-radius: 12px;
+  background: #1a282b;
+  color: var(--rt-text);
+  box-shadow: 0 6px 18px #0e171c50;
+  font-size: 12px;
+}
+.ritmo-transport-title {
+  flex: 1 1 96px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.ritmo-transport-buttons { display: flex; align-items: center; gap: 3px; }
+.ritmo-transport-buttons button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--rt-text);
+  cursor: pointer;
+  font: inherit;
+}
+.ritmo-transport-buttons button:hover { background: var(--ritmo-hover); }
+.ritmo-transport-buttons .ritmo-transport-play { background: var(--rt-mint); color: var(--ritmo-on-accent); }
+.ritmo-transport-buttons .ritmo-transport-play:hover { background: var(--ritmo-emphasis); }
+.ritmo-transport-timeline, .ritmo-transport-volume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--rt-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.ritmo-transport-timeline { flex: 2 1 155px; }
+.ritmo-transport-volume { flex: 0 1 108px; }
+.ritmo-transport input { flex: 1; width: 100%; min-width: 42px; margin: 0; accent-color: var(--rt-mint); }
+
+.ritmo-root {
+  container: ritmo / inline-size;
+  --rt-line: var(--ritmo-line);
+  padding: clamp(14px, 2.4vw, 32px);
+  background: var(--ritmo-base);
+}
+.ritmo-page { min-height: auto; }
+.ritmo-hero {
+  grid-template-columns: clamp(70px, 16cqi, 126px) minmax(0, 1fr);
+  min-height: 0;
+  padding: clamp(12px, 2.7cqi, 22px);
+  gap: clamp(12px, 3cqi, 24px);
+  border-radius: 12px;
+  background: var(--ritmo-card);
+  box-shadow: none;
+}
+.ritmo-hero-art { border-radius: 8px; box-shadow: none; }
+.ritmo-hero-copy h2 {
+  font-size: clamp(19px, 4.5cqi, 37px);
+  line-height: 1.24;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ritmo-now-label { margin: 0; color: var(--rt-muted); font-size: 11px; }
+.ritmo-hero .ritmo-play { margin-top: 10px; min-height: 32px; }
+.ritmo-library { margin-top: 22px; }
+.ritmo-section-top { flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ritmo-section-top h1 { margin: 0; font-size: clamp(22px, 4cqi, 32px); line-height: 1.1; }
+.ritmo-grid { grid-template-columns: repeat(auto-fill, minmax(min(126px, 100%), 1fr)); gap: 12px; }
+.ritmo-card { background: var(--ritmo-panel); border-radius: 8px; }
+.ritmo-card:hover { background: var(--ritmo-tint); }
+.ritmo-transport { background: var(--ritmo-card); box-shadow: 0 3px 12px #11111b70; border-radius: 10px; }
+.ritmo-transport-title { flex-basis: 80px; }
+.ritmo-transport-timeline { flex-basis: 124px; }
+.ritmo-transport-volume { flex-basis: 94px; }
+.ritmo-transport { column-gap: 9px; }
+.ritmo-transport-extras { display: flex; flex: 0 0 auto; align-items: center; gap: 5px; white-space: nowrap; }
+.ritmo-transport-title { flex-basis: 65px; }
+.ritmo-transport-timeline { flex-basis: 110px; }
+.ritmo-transport-volume { flex-basis: 76px; }
+@container ritmo (max-width: 500px) {
+  .ritmo-transport { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; }
+  .ritmo-transport-buttons, .ritmo-transport-extras { justify-self: end; }
+  .ritmo-transport-timeline { grid-column: 1 / -1; }
+  .ritmo-transport-volume { min-width: 0; }
+}
+.ritmo-filters button.is-active { background: var(--rt-mint); color: var(--ritmo-on-accent); }
+.ritmo-transport [data-action="toggle-lyrics"][aria-pressed="true"] { background: var(--rt-mint); color: var(--ritmo-on-accent); }
+[data-ritmo-lyrics] { max-width: 1120px; margin: 0 auto 18px; }
+[data-ritmo-lyrics] .ritmo-lyrics { margin-top: 0; min-height: 175px; max-height: 300px; background: var(--ritmo-card); }
+.ritmo-lyrics-viewport { position: relative; }
+.ritmo-lyric-line.is-active { color: var(--ritmo-emphasis); }
+.ritmo-detail-hero { background: linear-gradient(128deg, var(--ritmo-tint), var(--ritmo-card) 72%); border-radius: 12px; }
+.ritmo-library-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ritmo-library-tools .ritmo-search { width: min(226px, 100%); }
+.ritmo-view-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--rt-line); border-radius: 8px; }
+.ritmo-view-switch button { padding: 4px 7px; border: 0; border-radius: 5px; background: transparent; color: var(--rt-muted); font: inherit; font-size: 11px; cursor: pointer; }
+.ritmo-view-switch button[aria-pressed="true"] { background: var(--ritmo-tint); color: var(--ritmo-emphasis); }
+.ritmo-grid-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.ritmo-grid-list .ritmo-card { display: grid; grid-template-columns: 38px minmax(80px, 1fr) auto; gap: 9px; align-items: center; padding: 6px 8px; background: transparent; transform: none; }
+.ritmo-grid-list .ritmo-card:hover { background: var(--ritmo-tint); }
+.ritmo-grid-list .ritmo-card-art { font-size: 15px; }
+.ritmo-grid-list .ritmo-card-title, .ritmo-grid-list .ritmo-card-subtitle { margin: 0; }
+.ritmo-grid-list .ritmo-card-play { display: none; }
+.ritmo-theme-picker {
+  width: min(100%, 1120px);
+  margin: 0 auto 20px;
+  padding: clamp(14px, 3cqi, 24px);
+  border: 1px solid var(--rt-line);
+  border-radius: 14px;
+  background: var(--rt-surface);
+}
+.ritmo-theme-picker[hidden] { display: none; }
+.ritmo-theme-picker > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block-end: 14px; }
+.ritmo-theme-picker h2 { margin: 0; font-size: 19px; }
+.ritmo-theme-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(124px, 100%), 1fr)); gap: 10px; }
+.ritmo-theme-option {
+  display: grid;
+  gap: 9px;
+  padding: 8px;
+  border: 1px solid var(--rt-line);
+  border-radius: 10px;
+  background: var(--rt-card);
+  color: var(--rt-text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.ritmo-theme-option:is(:hover, [aria-pressed="true"]) { border-color: var(--rt-mint); }
+.ritmo-theme-option[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--rt-mint); }
+.ritmo-theme-option:focus-visible { outline: 2px solid var(--rt-mint); outline-offset: 3px; }
+.ritmo-theme-swatch {
+  display: grid;
+  grid-template-columns: 28% 1fr;
+  gap: 7px;
+  min-height: 60px;
+  padding: 8px;
+  border-radius: 7px;
+  background: var(--ritmo-base);
+  box-shadow: inset 0 0 0 1px var(--ritmo-line);
+}
+.ritmo-theme-swatch i { border-radius: 4px; background: var(--ritmo-card); }
+.ritmo-theme-swatch i:last-child { background: linear-gradient(var(--ritmo-accent) 0 6px, var(--ritmo-tint) 6px); }
+@container ritmo-detail (max-width: 470px) {
+  .ritmo-track-columns, .ritmo-track {
+    grid-template-columns: [number] 28px [art] 34px [title] minmax(0, 1fr) [duration] 44px [play] 30px;
+    gap: 5px;
+  }
+  .ritmo-track-album { display: none; }
+  .ritmo-track-heading { align-items: flex-start; flex-direction: column; }
+}
