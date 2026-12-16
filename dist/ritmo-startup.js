@@ -160,8 +160,8 @@
       else navigateToRitmo();
       return;
     }
-    const button = event.target.closest?.(".Root__globalNav button.main-globalNav-navLink");
-    if (!button || !/^(Inicio|Home)$/i.test(button.getAttribute("aria-label") || "")) return;
+    const button = event.target.closest?.(".Root__globalNav button.main-globalNav-navLink, .Root__globalNav button[data-testid='home-button']");
+    if (!button || (!button.matches("[data-testid='home-button']") && !/^(Inicio|Home)$/i.test(button.getAttribute("aria-label") || ""))) return;
     event.preventDefault();
     event.stopPropagation();
     openHome();

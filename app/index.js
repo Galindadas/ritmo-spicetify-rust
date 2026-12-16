@@ -232,6 +232,46 @@ function RitmoRustApp() {
       return false;
     }
 
+    function isSpanishLocale() {
+      const lang = String(navigator.language || navigator.languages?.[0] || window.Spicetify?.Locale?.getLocale?.() || document.documentElement.lang || "es");
+      return /^es\b/i.test(lang);
+    }
+
+    function updateLabels() {
+      if (isSpanishLocale()) {
+        return {
+          pill: (v) => `Actualizar v${v}`,
+          pickerPill: (v) => `Actualizar Ritmo (v${v})`,
+          notify: (v) => `Nueva versión de Ritmo disponible: v${v}`,
+          title: (v) => `Actualizar Ritmo a v${v}`,
+          installed: "Versión instalada:",
+          available: "Disponible:",
+          notesHeading: "Novedades",
+          fallbackNotes: "Mejoras visuales, correcciones y optimizaciones de rendimiento.",
+          stepsHeading: "Cómo actualizar (2 pasos)",
+          stepsBody: "1. Pulsa <b>Copiar comando automático</b>.<br>2. Abre PowerShell (<code>Win + R</code> → <code>powershell</code>) y pégalo.",
+          copyBtn: "Copiar comando automático",
+          releaseBtn: "Abrir Release en GitHub",
+          copiedToast: "Comando copiado. Pégalo en PowerShell para actualizar.",
+        };
+      }
+      return {
+        pill: (v) => `Update v${v}`,
+        pickerPill: (v) => `Update Ritmo (v${v})`,
+        notify: (v) => `New Ritmo version available: v${v}`,
+        title: (v) => `Update Ritmo to v${v}`,
+        installed: "Installed version:",
+        available: "Available:",
+        notesHeading: "What's new",
+        fallbackNotes: "Visual improvements, fixes, and performance optimizations.",
+        stepsHeading: "How to update (2 steps)",
+        stepsBody: "1. Click <b>Copy auto-update command</b>.<br>2. Open PowerShell (<code>Win + R</code> → <code>powershell</code>) and paste it.",
+        copyBtn: "Copy auto-update command",
+        releaseBtn: "Open GitHub Release",
+        copiedToast: "Command copied. Paste it in PowerShell to update.",
+      };
+    }
+
     async function checkForRitmoUpdate() {
       try {
         let remote = "";
@@ -250,9 +290,10 @@ function RitmoRustApp() {
         }
         if (!remote || !isNewerVersion(remote, RITMO_VERSION) || !alive || !root) return;
         availableUpdateVersion = remote;
+        const t = updateLabels();
         const transportLink = root.querySelector("[data-ritmo-update]");
         if (transportLink) {
-          transportLink.textContent = `Actualizar v${remote}`;
+          transportLink.textContent = t.pill(remote);
           transportLink.hidden = false;
         }
         const header = root.querySelector("[data-ritmo-theme-picker] > header");
@@ -261,14 +302,15 @@ function RitmoRustApp() {
           btn.type = "button";
           btn.className = "ritmo-update-pill";
           btn.dataset.action = "open-update";
-          btn.textContent = `Actualizar Ritmo (v${remote})`;
+          btn.textContent = t.pickerPill(remote);
           header.querySelector("h2")?.after(btn);
         }
-        window.Spicetify?.showNotification?.(`Nueva versión de Ritmo disponible: v${remote}`);
+        window.Spicetify?.showNotification?.(t.notify(remote));
       } catch (_) {}
     }
 
     async function showUpdateModal() {
+      const t = updateLabels();
       const version = availableUpdateVersion || RITMO_VERSION;
       if (!availableUpdateNotes) {
         try {
@@ -279,7 +321,7 @@ function RitmoRustApp() {
           }
         } catch (_) {}
       }
-      const notes = escapeHtml(availableUpdateNotes || "Mejoras visuales, correcciones y optimizaciones de rendimiento.");
+      const notes = escapeHtml(availableUpdateNotes || t.fallbackNotes);
       const command = "irm https://raw.githubusercontent.com/Galindadas/ritmo-spicetify-rust/main/update.ps1 | iex";
       const modal = window.Spicetify?.PopupModal;
       if (!modal?.display) {
@@ -287,23 +329,23 @@ function RitmoRustApp() {
         return;
       }
       const box = document.createElement("div");
-      box.innerHTML = `<p style="margin:0 0 10px">Versión instalada: <b>v${escapeHtml(RITMO_VERSION)}</b> → Disponible: <b>v${escapeHtml(version)}</b></p>` +
-        `<p style="margin:0 0 6px;font-weight:700">Novedades</p>` +
+      box.innerHTML = `<p style="margin:0 0 10px">${t.installed} <b>v${escapeHtml(RITMO_VERSION)}</b> → ${t.available} <b>v${escapeHtml(version)}</b></p>` +
+        `<p style="margin:0 0 6px;font-weight:700">${t.notesHeading}</p>` +
         `<p style="margin:0 0 12px;opacity:.85;white-space:pre-line">${notes}</p>` +
-        `<p style="margin:0 0 6px;font-weight:700">Cómo actualizar (2 pasos)</p>` +
-        `<p style="margin:0 0 8px;opacity:.85">1. Pulsa <b>Copiar comando automático</b>.<br>2. Abre PowerShell (<code>Win + R</code> → <code>powershell</code>) y pégalo.</p>` +
+        `<p style="margin:0 0 6px;font-weight:700">${t.stepsHeading}</p>` +
+        `<p style="margin:0 0 8px;opacity:.85">${t.stepsBody}</p>` +
         `<pre style="margin:0 0 14px;padding:8px 10px;border:1px solid var(--ritmo-line);border-radius:8px;background:var(--ritmo-base);font-size:11px;overflow:auto;user-select:all">${escapeHtml(command)}</pre>` +
         `<div style="display:flex;flex-wrap:wrap;gap:8px">` +
-        `<button type="button" data-copy-update style="padding:8px 14px;border:0;border-radius:999px;background:var(--ritmo-accent);color:var(--ritmo-on-accent);font-weight:700;cursor:pointer">Copiar comando automático</button>` +
-        `<a href="${RITMO_RELEASE_URL}" target="_blank" rel="noopener noreferrer" style="padding:8px 14px;border:1px solid var(--ritmo-line);border-radius:999px;color:var(--ritmo-text);text-decoration:none;font-weight:600">Abrir Release en GitHub</a>` +
+        `<button type="button" data-copy-update style="padding:8px 14px;border:0;border-radius:999px;background:var(--ritmo-accent);color:var(--ritmo-on-accent);font-weight:700;cursor:pointer">${t.copyBtn}</button>` +
+        `<a href="${RITMO_RELEASE_URL}" target="_blank" rel="noopener noreferrer" style="padding:8px 14px;border:1px solid var(--ritmo-line);border-radius:999px;color:var(--ritmo-text);text-decoration:none;font-weight:600">${t.releaseBtn}</a>` +
         `</div>`;
       box.querySelector("[data-copy-update]")?.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(command);
-          window.Spicetify?.showNotification?.("Comando copiado. Pégalo en PowerShell para actualizar.");
+          window.Spicetify?.showNotification?.(t.copiedToast);
         } catch (_) {}
       });
-      modal.display({ title: `Actualizar Ritmo a v${version}`, content: box });
+      modal.display({ title: t.title(version), content: box });
     }
 
     function syncThemePicker() {
