@@ -66,6 +66,7 @@ function RitmoRustApp() {
     let lyricMarkup = "";
     let lyricSnapshot = "";
     let lyricLinesKey = "";
+    let lastActiveLyricIdx = -1;
     let sourceLyricNodes = [];
     let lyricsReadyAfter = 0;
     const lrcCache = new Map();
@@ -263,7 +264,10 @@ function RitmoRustApp() {
       if (normalized === lyricSnapshot) return;
       lyricSnapshot = normalized;
       const nextLinesKey = lines.map((line) => line.text).join("\n");
-      const activeIdx = lines.findIndex((line) => line.active);
+      let activeIdx = -1;
+      for (let i = lines.length - 1; i >= 0; i -= 1) {
+        if (lines[i].active) { activeIdx = i; break; }
+      }
       const viewport = root.querySelector("[data-ritmo-lyrics]:not([hidden]) [data-lyrics-content]");
       if (viewport && nextLinesKey === lyricLinesKey) {
         const nodes = viewport.querySelectorAll(".ritmo-lyric-line");
@@ -276,14 +280,18 @@ function RitmoRustApp() {
           });
           const syncNode = root.querySelector("[data-ritmo-lyrics] .ritmo-lyrics-sync");
           if (syncNode) syncNode.innerHTML = `<i></i>${escapeHtml(statusLabel)}`;
-          const current = activeIdx >= 0 ? nodes[activeIdx] : null;
-          if (current) {
-            const targetTop = Math.max(0, current.offsetTop - viewport.clientHeight / 3);
-            viewport.scrollTo({ top: targetTop, behavior: "smooth" });
+          if (activeIdx >= 0 && activeIdx !== lastActiveLyricIdx) {
+            lastActiveLyricIdx = activeIdx;
+            const current = nodes[activeIdx];
+            if (current) {
+              const targetTop = Math.max(0, current.offsetTop - viewport.clientHeight / 2 + current.offsetHeight / 2);
+              viewport.scrollTo({ top: targetTop, behavior: "smooth" });
+            }
           }
           return;
         }
       }
+      lastActiveLyricIdx = activeIdx;
       lyricLinesKey = nextLinesKey;
       const rows = lines.map((line, index) =>
         callRustString("render_lyric_line", [line.text], index, Number(line.active)),
@@ -492,6 +500,7 @@ function RitmoRustApp() {
       lyricsReadyAfter = Date.now() + 650;
       lyricSnapshot = "__awaiting-new-track__";
       lyricLinesKey = "";
+      lastActiveLyricIdx = -1;
       sourceLyricNodes = [];
       lyricMarkup = callRustString("render_lyrics_panel", [readState().title || "Letras sincronizadas", "", "Cargando letras de Spicy Lyrics…"]);
       paintLyrics(false);
