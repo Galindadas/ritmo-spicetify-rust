@@ -262,7 +262,7 @@ function RitmoRustApp() {
       const normalized = JSON.stringify(lines);
       if (normalized === lyricSnapshot) return;
       lyricSnapshot = normalized;
-      const nextLinesKey = `${statusLabel}\n` + lines.map((line) => line.text).join("\n");
+      const nextLinesKey = lines.map((line) => line.text).join("\n");
       const activeIdx = lines.findIndex((line) => line.active);
       const viewport = root.querySelector("[data-ritmo-lyrics]:not([hidden]) [data-lyrics-content]");
       if (viewport && nextLinesKey === lyricLinesKey) {
@@ -274,6 +274,8 @@ function RitmoRustApp() {
             if (active) node.setAttribute("aria-current", "true");
             else node.removeAttribute("aria-current");
           });
+          const syncNode = root.querySelector("[data-ritmo-lyrics] .ritmo-lyrics-sync");
+          if (syncNode) syncNode.innerHTML = `<i></i>${escapeHtml(statusLabel)}`;
           const current = activeIdx >= 0 ? nodes[activeIdx] : null;
           if (current) {
             const targetTop = Math.max(0, current.offsetTop - viewport.clientHeight / 3);
