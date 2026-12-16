@@ -231,7 +231,7 @@ function RitmoRustApp() {
 
     async function checkForRitmoUpdate() {
       try {
-        const res = await fetch(`${RITMO_MANIFEST_URL}?t=${Math.floor(Date.now() / 3600000)}`, { cache: "no-store" });
+        const res = await fetch(`${RITMO_MANIFEST_URL}?t=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) return;
         const manifest = await res.json();
         const remote = String(manifest?.version || "").trim();
