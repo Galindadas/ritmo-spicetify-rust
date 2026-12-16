@@ -924,6 +924,9 @@ function RitmoRustApp() {
       }
       try {
         current.tracks = await fetchEntityTracks(item, current);
+        if (!current.image && current.tracks.length) {
+          current.image = current.tracks.find((track) => track.image)?.image || "";
+        }
       } catch (error) {
         if (!alive || detail !== current) return;
         detailError = error && error.message || "No se pudieron cargar las canciones.";
