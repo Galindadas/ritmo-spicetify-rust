@@ -265,17 +265,8 @@ pub extern "C" fn render_theme_picker() -> u32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn render_transport() -> u32 {
-    publish("<section class='ritmo-transport' aria-label='Reproducción en Ritmo'>\
-      <div class='ritmo-transport-title' data-transport-title></div>\
-      <div class='ritmo-transport-buttons'>\
-        <button type='button' data-action='previous' aria-label='Pista anterior' title='Pista anterior'>⏮</button>\
-        <button type='button' class='ritmo-transport-play' data-action='transport-play' aria-label='Reproducir' title='Reproducir'>▶</button>\
-        <button type='button' data-action='next' aria-label='Pista siguiente' title='Pista siguiente'>⏭</button>\
-      </div>\
-      <div class='ritmo-transport-timeline'>\
-        <span data-progress-now>00:00</span><input type='range' data-progress min='0' max='1000' value='0' disabled aria-label='Posición de reproducción'><span data-progress-total>00:00</span>\
-      </div>\
-      <label class='ritmo-transport-volume'><span>Volumen</span><input type='range' data-volume min='0' max='100' value='0' aria-label='Volumen en Ritmo'></label>\
+    publish("<section class='ritmo-transport' aria-label='Controles de Ritmo'>\
+      <div class='ritmo-transport-title' data-transport-title>Ritmo</div>\
       <div class='ritmo-transport-extras'>\
         <a class='ritmo-update-pill' data-ritmo-update href='https://github.com/Galindadas/ritmo-spicetify-rust/releases/latest' target='_blank' rel='noopener noreferrer' hidden>Actualizar</a>\
         <button type='button' class='ritmo-side-switch' data-action='toggle-lyrics' aria-pressed='false'>Letras</button>\

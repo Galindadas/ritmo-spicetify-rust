@@ -849,50 +849,15 @@ function RitmoRustApp() {
     function updateTransport(state) {
       const title = root.querySelector("[data-transport-title]");
       if (title) {
-        title.textContent = state.title || "Sin reproducción";
+        title.textContent = state.title || "Ritmo";
         title.title = title.textContent;
-      }
-      const play = root.querySelector("[data-action='transport-play']");
-      if (play) {
-        const label = state.playing ? "Pausar" : "Reproducir";
-        play.textContent = state.playing ? "Ⅱ" : "▶";
-        play.title = label;
-        play.setAttribute("aria-label", label);
       }
       updateProgress();
     }
 
     function updateProgress() {
-      if (!alive || !wasm || !player || !root) return;
-      if (!lyricsDrawer?.hidden) updateLyricsFromSpicyLyrics();
-      const progress = Math.max(0, Number(player.getProgress()) || 0);
-      const duration = Math.max(0, Number(player.getDuration()) || 0);
-      const current = progressNow;
-      const total = progressTotal;
-      const bar = progressBar;
-      const volume = volumeBar;
-      if (current && !bar?.matches(":active")) {
-        const nextNow = formatTime(Math.min(progress, duration || progress));
-        if (current.textContent !== nextNow) current.textContent = nextNow;
-      }
-      if (total) {
-        const nextTotal = formatTime(duration);
-        if (total.textContent !== nextTotal) total.textContent = nextTotal;
-      }
-      if (bar) {
-        bar.disabled = !duration;
-        if (duration && !bar.matches(":active")) {
-          const nextValue = String(Math.min(1000, Math.round(progress * 1000 / duration)));
-          if (bar.value !== nextValue) {
-            bar.value = nextValue;
-            bar.setAttribute("aria-valuetext", `${formatTime(progress)} de ${formatTime(duration)}`);
-          }
-        }
-      }
-      if (volume && !volume.matches(":active")) {
-        const nextVol = String(Math.round((Number(player.getVolume()) || 0) * 100));
-        if (volume.value !== nextVol) volume.value = nextVol;
-      }
+      if (!alive || !wasm || !root || lyricsDrawer?.hidden) return;
+      updateLyricsFromSpicyLyrics();
     }
 
     function normalizeLibrary(raw) {
@@ -1303,10 +1268,6 @@ function RitmoRustApp() {
       wasm = result.instance.exports;
       root.innerHTML = outputString(wasm.render_transport()) + outputString(wasm.render_theme_picker()) +
         "<div data-ritmo-lyrics hidden></div><div data-ritmo-content></div>";
-      progressNow = root.querySelector("[data-progress-now]");
-      progressTotal = root.querySelector("[data-progress-total]");
-      progressBar = root.querySelector("[data-progress]");
-      volumeBar = root.querySelector("[data-volume]");
       lyricsDrawer = root.querySelector("[data-ritmo-lyrics]");
       mountSidebar();
       lyricMarkup = callRustString("render_lyrics_panel", ["Letras sincronizadas", "", "Abre Spicy Lyrics para sincronizar las letras en Ritmo"]);
@@ -1340,7 +1301,6 @@ function RitmoRustApp() {
       if (alive && root) {
         root.innerHTML = "<section class='ritmo-error'><h1>No se pudo iniciar Ritmo</h1><p>Vuelve a compilar la app desde la carpeta del proyecto.</p></section>";
         window.dispatchEvent(new Event("ritmo:ready"));
-      checkForRitmoUpdate();
         console.error("Ritmo Rust/WASM failed to start:", error);
       }
     });

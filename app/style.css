@@ -241,6 +241,7 @@ button.ritmo-artist-link:hover { color: var(--rt-mint); text-decoration: underli
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 8px 14px;
   width: min(100%, 1120px);
   margin: 0 auto 20px;
