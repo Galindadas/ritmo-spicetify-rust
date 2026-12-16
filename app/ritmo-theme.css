@@ -223,6 +223,11 @@ html.ritmo-booting :is(.Root__main-view, .main-view-container) {
   background-color: var(--ritmo-base);
 }
 
+html.ritmo-booting :is(.main-leaderboardComponent-container, iframe#leaderboard-ad-element, [data-testid="leaderboard-ad"]) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
 html.ritmo-booting #Desktop_LeftSidebar_Id > :not(.ritmo-sidebar-host) {
   visibility: hidden;
 }
@@ -292,7 +297,7 @@ body iframe#leaderboard-ad-element {
 }
 
 body iframe#leaderboard-ad-element[data-ritmo-frame-loading] {
-  filter: brightness(.1);
+  opacity: 0 !important;
 }
 
 body .Root__top-container,
