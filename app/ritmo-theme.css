@@ -618,13 +618,25 @@ body #SpicyLyricsPage .LyricsContainer {
 body #SpicyLyricsNPVCard :has(> .CardControl) {
   display: flex !important;
   align-items: center !important;
-  gap: 8px !important;
+  gap: 6px !important;
 }
 
 body #SpicyLyricsNPVCard .CardControl {
+  display: grid !important;
+  place-items: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
   background: var(--ritmo-tint) !important;
   box-shadow: inset 0 0 0 1px var(--ritmo-line) !important;
   transform: none !important;
+}
+
+body #SpicyLyricsNPVCard .CardControl svg {
+  width: 14px !important;
+  height: 14px !important;
 }
 
 body #SpicyLyricsNPVCard .CardControl:hover {
