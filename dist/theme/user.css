@@ -296,6 +296,9 @@ body iframe#leaderboard-ad-element[data-ritmo-frame-loading] {
 }
 
 body .Root__top-container,
+body .Root__main-view,
+body .main-view-container,
+body .main-view-container__scroll-node-child,
 body .Root__left-sidebar,
 body .Root__right-sidebar,
 body #Desktop_LeftSidebar_Id,
@@ -304,6 +307,24 @@ body .main-yourLibraryX-libraryRoot,
 body .main-nowPlayingView-panel {
   background-color: var(--ritmo-panel) !important;
   color: var(--ritmo-text) !important;
+}
+
+body .Root__main-view,
+body .main-view-container,
+body .main-view-container__scroll-node-child {
+  background-color: var(--ritmo-base) !important;
+}
+
+body .main-entityHeader-backgroundColor {
+  background: linear-gradient(180deg, var(--ritmo-tint) 0%, var(--ritmo-base) 100%) !important;
+}
+
+body .main-entityHeader-overlay {
+  background: none !important;
+}
+
+body .main-actionBarBackground-background {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ritmo-tint) 45%, var(--ritmo-base)) 0%, var(--ritmo-base) 100%) !important;
 }
 
 body .Root__top-container,
