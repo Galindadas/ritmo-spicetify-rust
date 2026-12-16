@@ -51,6 +51,13 @@ mounting and access to `Spicetify.Player`.
   replacing Ritmo's page during hover and focus.
 - Has no JavaScript packages, server, or external runtime dependencies.
 
+## Extensions & Custom Apps
+
+- **`ritmo-startup.js` (required, bundled)**: Registered automatically as a `subfiles_extension` of `ritmo-rust` in `app/manifest.json`. Opens Ritmo on startup, routes collection links into Ritmo, and handles the boot splash screen.
+- **`marketplace` (recommended CustomApp)**: Kept enabled by `install.ps1` alongside `ritmo-rust`.
+- **Spicy Lyrics (optional, required for synced lyrics)**: Installed via Marketplace; Ritmo's **Letras** drawer mirrors its active lines when installed.
+- **Other optional Marketplace extensions** (used in this setup): `adblockify` (ad blocking) and `Volume Percentage` (volume percentage indicator).
+
 ## Requirements
 
 - Windows with Spotify desktop and Spicetify installed.
