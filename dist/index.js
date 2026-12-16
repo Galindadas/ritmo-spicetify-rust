@@ -175,20 +175,14 @@ function RitmoRustApp() {
     }
 
     function parseLrc(lrcText) {
-      const parsed = [];
-      for (const rawLine of String(lrcText || "").split(/\r?\n/)) {
-        const matches = [...rawLine.matchAll(/\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g)];
-        if (!matches.length) continue;
-        const text = rawLine.replace(/\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g, "").trim();
-        if (!text) continue;
-        for (const m of matches) {
-          const min = Number(m[1]) || 0;
-          const sec = Number(m[2]) || 0;
-          const ms = m[3] ? Number(m[3].padEnd(3, "0")) : 0;
-          parsed.push({ timeMs: (min * 60 + sec) * 1000 + ms, text });
-        }
-      }
-      return parsed.sort((a, b) => a.timeMs - b.timeMs);
+      return callRustString("parse_lrc", [lrcText])
+        .split("\n")
+        .filter(Boolean)
+        .map((row) => {
+          const tab = row.indexOf("\t");
+          return tab > 0 ? { timeMs: Number(row.slice(0, tab)) || 0, text: row.slice(tab + 1) } : null;
+        })
+        .filter(Boolean);
     }
 
     async function fetchLrcFallback(trackUri, title, artist, durationMs) {
@@ -329,12 +323,12 @@ function RitmoRustApp() {
     }
 
     function isNewerVersion(remote, local) {
-      const a = String(remote || "").split(".").map((n) => parseInt(n, 10) || 0);
-      const b = String(local || "").split(".").map((n) => parseInt(n, 10) || 0);
-      for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
-        if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+      const fields = [remote || "", local || ""].map(utf8Pointer);
+      try {
+        return wasm.is_newer_version(...fields.flatMap((f) => [f.pointer, f.length])) === 1;
+      } finally {
+        for (const f of fields) wasm.dealloc(f.pointer, f.length);
       }
-      return false;
     }
 
     function isSpanishLocale() {
@@ -343,38 +337,21 @@ function RitmoRustApp() {
     }
 
     function updateLabels() {
-      if (isSpanishLocale()) {
-        return {
+      return isSpanishLocale()
+        ? {
           pill: (v) => `Actualizar v${v}`,
           pickerPill: (v) => `Actualizar Ritmo (v${v})`,
           notify: (v) => `Nueva versión de Ritmo disponible: v${v}`,
           title: (v) => `Actualizar Ritmo a v${v}`,
-          installed: "Versión instalada:",
-          available: "Disponible:",
-          notesHeading: "Novedades",
-          fallbackNotes: "Mejoras visuales, correcciones y optimizaciones de rendimiento.",
-          stepsHeading: "Cómo actualizar (2 pasos)",
-          stepsBody: "1. Pulsa <b>Copiar comando automático</b>.<br>2. Abre PowerShell (<code>Win + R</code> → <code>powershell</code>) y pégalo.",
-          copyBtn: "Copiar comando automático",
-          releaseBtn: "Abrir Release en GitHub",
           copiedToast: "Comando copiado. Pégalo en PowerShell para actualizar.",
+        }
+        : {
+          pill: (v) => `Update v${v}`,
+          pickerPill: (v) => `Update Ritmo (v${v})`,
+          notify: (v) => `New Ritmo version available: v${v}`,
+          title: (v) => `Update Ritmo to v${v}`,
+          copiedToast: "Command copied. Paste it in PowerShell to update.",
         };
-      }
-      return {
-        pill: (v) => `Update v${v}`,
-        pickerPill: (v) => `Update Ritmo (v${v})`,
-        notify: (v) => `New Ritmo version available: v${v}`,
-        title: (v) => `Update Ritmo to v${v}`,
-        installed: "Installed version:",
-        available: "Available:",
-        notesHeading: "What's new",
-        fallbackNotes: "Visual improvements, fixes, and performance optimizations.",
-        stepsHeading: "How to update (2 steps)",
-        stepsBody: "1. Click <b>Copy auto-update command</b>.<br>2. Open PowerShell (<code>Win + R</code> → <code>powershell</code>) and paste it.",
-        copyBtn: "Copy auto-update command",
-        releaseBtn: "Open GitHub Release",
-        copiedToast: "Command copied. Paste it in PowerShell to update.",
-      };
     }
 
     async function checkForRitmoUpdate() {
@@ -426,7 +403,6 @@ function RitmoRustApp() {
           }
         } catch (_) {}
       }
-      const notes = escapeHtml(availableUpdateNotes || t.fallbackNotes);
       const command = "irm https://raw.githubusercontent.com/Galindadas/ritmo-spicetify-rust/main/update.ps1 | iex";
       const modal = window.Spicetify?.PopupModal;
       if (!modal?.display) {
@@ -434,16 +410,11 @@ function RitmoRustApp() {
         return;
       }
       const box = document.createElement("div");
-      box.innerHTML = `<p style="margin:0 0 10px">${t.installed} <b>v${escapeHtml(RITMO_VERSION)}</b> → ${t.available} <b>v${escapeHtml(version)}</b></p>` +
-        `<p style="margin:0 0 6px;font-weight:700">${t.notesHeading}</p>` +
-        `<p style="margin:0 0 12px;opacity:.85;white-space:pre-line">${notes}</p>` +
-        `<p style="margin:0 0 6px;font-weight:700">${t.stepsHeading}</p>` +
-        `<p style="margin:0 0 8px;opacity:.85">${t.stepsBody}</p>` +
-        `<pre style="margin:0 0 14px;padding:8px 10px;border:1px solid var(--ritmo-line);border-radius:8px;background:var(--ritmo-base);font-size:11px;overflow:auto;user-select:all">${escapeHtml(command)}</pre>` +
-        `<div style="display:flex;flex-wrap:wrap;gap:8px">` +
-        `<button type="button" data-copy-update style="padding:8px 14px;border:0;border-radius:999px;background:var(--ritmo-accent);color:var(--ritmo-on-accent);font-weight:700;cursor:pointer">${t.copyBtn}</button>` +
-        `<a href="${RITMO_RELEASE_URL}" target="_blank" rel="noopener noreferrer" style="padding:8px 14px;border:1px solid var(--ritmo-line);border-radius:999px;color:var(--ritmo-text);text-decoration:none;font-weight:600">${t.releaseBtn}</a>` +
-        `</div>`;
+      box.innerHTML = callRustString(
+        "render_update_modal",
+        [RITMO_VERSION, version, availableUpdateNotes, command, RITMO_RELEASE_URL],
+        Number(isSpanishLocale()),
+      );
       box.querySelector("[data-copy-update]")?.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(command);

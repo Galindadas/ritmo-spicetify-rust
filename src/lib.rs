@@ -317,3 +317,123 @@ pub extern "C" fn render(
          </section>");
     publish(html)
 }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn is_newer_version(
+    remote_pointer: u32, remote_length: u32, local_pointer: u32, local_length: u32,
+) -> u32 {
+    let remote = read_utf8(remote_pointer, remote_length);
+    let local = read_utf8(local_pointer, local_length);
+    let mut a = remote.trim().trim_start_matches(['v', 'V']).split('.');
+    let mut b = local.trim().trim_start_matches(['v', 'V']).split('.');
+    loop {
+        let pa = a.next();
+        let pb = b.next();
+        if pa.is_none() && pb.is_none() { return 0; }
+        let va: u32 = pa.and_then(|s| s.parse().ok()).unwrap_or(0);
+        let vb: u32 = pb.and_then(|s| s.parse().ok()).unwrap_or(0);
+        if va != vb { return u32::from(va > vb); }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn parse_lrc(lrc_pointer: u32, lrc_length: u32) -> u32 {
+    let raw = read_utf8(lrc_pointer, lrc_length);
+    let mut entries: Vec<(u32, String)> = Vec::new();
+    for line in raw.lines() {
+        let mut rest = line.trim();
+        let mut times: Vec<u32> = Vec::new();
+        while rest.starts_with('[') {
+            let Some(end) = rest.find(']') else { break; };
+            let tag = &rest[1..end];
+            if let Some((min_str, sec_str)) = tag.split_once(':') {
+                if let Ok(min) = min_str.trim().parse::<u32>() {
+                    let (sec_part, ms_part) = sec_str.split_once('.').unwrap_or((sec_str, ""));
+                    if let Ok(sec) = sec_part.trim().parse::<u32>() {
+                        let ms_digits = ms_part.trim();
+                        let ms = if ms_digits.is_empty() {
+                            0
+                        } else {
+                            let val = ms_digits.chars().take(3).collect::<String>();
+                            let parsed = val.parse::<u32>().unwrap_or(0);
+                            match val.len() {
+                                1 => parsed * 100,
+                                2 => parsed * 10,
+                                _ => parsed,
+                            }
+                        };
+                        times.push((min * 60 + sec) * 1000 + ms);
+                        rest = rest[end + 1..].trim_start();
+                        continue;
+                    }
+                }
+            }
+            break;
+        }
+        let text = rest.replace(['\r', '\n', '\t'], " ").trim().to_owned();
+        if !text.is_empty() {
+            for t in times {
+                entries.push((t, text.clone()));
+            }
+        }
+    }
+    entries.sort_by_key(|(t, _)| *t);
+    let mut out = String::with_capacity(raw.len());
+    for (t, text) in entries {
+        let _ = writeln!(out, "{t}\t{text}");
+    }
+    publish(out)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_update_modal(
+    installed_pointer: u32, installed_length: u32,
+    available_pointer: u32, available_length: u32,
+    notes_pointer: u32, notes_length: u32,
+    command_pointer: u32, command_length: u32,
+    url_pointer: u32, url_length: u32,
+    is_es: u32,
+) -> u32 {
+    let installed = escape_html(&read_utf8(installed_pointer, installed_length));
+    let available = escape_html(&read_utf8(available_pointer, available_length));
+    let raw_notes = read_utf8(notes_pointer, notes_length);
+    let notes = escape_html(if raw_notes.trim().is_empty() {
+        if is_es == 1 {
+            "Mejoras visuales, correcciones y optimizaciones de rendimiento."
+        } else {
+            "Visual improvements, fixes, and performance optimizations."
+        }
+    } else {
+        raw_notes.trim()
+    });
+    let command = escape_html(&read_utf8(command_pointer, command_length));
+    let url = safe_http_url(&read_utf8(url_pointer, url_length));
+    let (lbl_inst, lbl_avail, lbl_notes, lbl_steps, steps_body, lbl_copy, lbl_rel) = if is_es == 1 {
+        (
+            "Versión instalada:", "Disponible:", "Novedades", "Cómo actualizar (2 pasos)",
+            "1. Pulsa <b>Copiar comando automático</b>.<br>2. Abre PowerShell (<code>Win + R</code> → <code>powershell</code>) y pégalo.",
+            "Copiar comando automático", "Abrir Release en GitHub",
+        )
+    } else {
+        (
+            "Installed version:", "Available:", "What's new", "How to update (2 steps)",
+            "1. Click <b>Copy auto-update command</b>.<br>2. Open PowerShell (<code>Win + R</code> → <code>powershell</code>) and paste it.",
+            "Copy auto-update command", "Open GitHub Release",
+        )
+    };
+    let mut html = String::with_capacity(1024);
+    let _ = write!(
+        html,
+        "<p style='margin:0 0 10px'>{lbl_inst} <b>v{installed}</b> → {lbl_avail} <b>v{available}</b></p>\
+         <p style='margin:0 0 6px;font-weight:700'>{lbl_notes}</p>\
+         <p style='margin:0 0 12px;opacity:.85;white-space:pre-line'>{notes}</p>\
+         <p style='margin:0 0 6px;font-weight:700'>{lbl_steps}</p>\
+         <p style='margin:0 0 8px;opacity:.85'>{steps_body}</p>\
+         <pre style='margin:0 0 14px;padding:8px 10px;border:1px solid var(--ritmo-line);border-radius:8px;background:var(--ritmo-base);font-size:11px;overflow:auto;user-select:all'>{command}</pre>\
+         <div style='display:flex;flex-wrap:wrap;gap:8px'>\
+         <button type='button' data-copy-update style='padding:8px 14px;border:0;border-radius:999px;background:var(--ritmo-accent);color:var(--ritmo-on-accent);font-weight:700;cursor:pointer'>{lbl_copy}</button>\
+         <a href='{url}' target='_blank' rel='noopener noreferrer' style='padding:8px 14px;border:1px solid var(--ritmo-line);border-radius:999px;color:var(--ritmo-text);text-decoration:none;font-weight:600'>{lbl_rel}</a>\
+         </div>"
+    );
+    publish(html)
+}
