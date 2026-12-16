@@ -350,6 +350,11 @@ body [class*="main-topBar-overlay"] {
   background-color: transparent !important;
 }
 
+body .Root__main-view:has(.ritmo-root) .main-topBar-background,
+body .Root__main-view:has(.ritmo-root) [class*="main-topBar-background"] {
+  display: none !important;
+}
+
 body .Root__top-container,
 body .Root__globalNav {
   background: var(--ritmo-bar) !important;

@@ -234,8 +234,8 @@ button.ritmo-artist-link:hover { color: var(--rt-mint); text-decoration: underli
 
 .ritmo-transport {
   position: sticky;
-  top: 8px;
-  z-index: 3;
+  top: 10px;
+  z-index: 6;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
