@@ -2,7 +2,7 @@
 
 # Ritmo Rust
 
-A Spicetify theme + custom app whose main interface is rendered by Rust compiled to WebAssembly.
+A fast, minimal Spicetify theme + Rust/WASM custom app built as a lightweight everyday interface that works on **both Free and Premium** Spotify accounts without requiring Premium.
 
 ## 1-Click Install & Apply (Full Experience — Recommended)
 
