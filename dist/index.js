@@ -234,10 +234,20 @@ function RitmoRustApp() {
 
     async function checkForRitmoUpdate() {
       try {
-        const res = await fetch(`${RITMO_MANIFEST_URL}?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) return;
-        const manifest = await res.json();
-        const remote = String(manifest?.version || "").trim();
+        let remote = "";
+        const apiRes = await fetch("https://api.github.com/repos/Galindadas/ritmo-spicetify-rust/releases/latest", { cache: "no-store" });
+        if (apiRes.ok) {
+          const release = await apiRes.json();
+          remote = String(release?.tag_name || "").replace(/^v/i, "").trim();
+          if (release?.body) availableUpdateNotes = String(release.body).trim();
+        }
+        if (!remote) {
+          const res = await fetch(`${RITMO_MANIFEST_URL}?t=${Date.now()}`, { cache: "no-store" });
+          if (res.ok) {
+            const manifest = await res.json();
+            remote = String(manifest?.version || "").trim();
+          }
+        }
         if (!remote || !isNewerVersion(remote, RITMO_VERSION) || !alive || !root) return;
         availableUpdateVersion = remote;
         const transportLink = root.querySelector("[data-ritmo-update]");
