@@ -67,6 +67,8 @@ function RitmoRustApp() {
     let lyricSnapshot = "";
     let sourceLyricNodes = [];
     let lyricsReadyAfter = 0;
+    const lrcCache = new Map();
+    const lrcInFlight = new Set();
     let lyricsRefreshTimer;
     const coverLookups = new Set();
 
@@ -170,6 +172,49 @@ function RitmoRustApp() {
       }
     }
 
+    function parseLrc(lrcText) {
+      const parsed = [];
+      for (const rawLine of String(lrcText || "").split(/\r?\n/)) {
+        const matches = [...rawLine.matchAll(/\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g)];
+        if (!matches.length) continue;
+        const text = rawLine.replace(/\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]/g, "").trim();
+        if (!text) continue;
+        for (const m of matches) {
+          const min = Number(m[1]) || 0;
+          const sec = Number(m[2]) || 0;
+          const ms = m[3] ? Number(m[3].padEnd(3, "0")) : 0;
+          parsed.push({ timeMs: (min * 60 + sec) * 1000 + ms, text });
+        }
+      }
+      return parsed.sort((a, b) => a.timeMs - b.timeMs);
+    }
+
+    async function fetchLrcFallback(trackUri, title, artist, durationMs) {
+      if (!trackUri || lrcCache.has(trackUri) || lrcInFlight.has(trackUri)) return;
+      const cleanTitle = String(title || "").trim();
+      const mainArtist = String(artist || "").split(",")[0].trim();
+      if (!cleanTitle || !mainArtist) { lrcCache.set(trackUri, []); return; }
+      lrcInFlight.add(trackUri);
+      try {
+        const params = new URLSearchParams({ track_name: cleanTitle, artist_name: mainArtist });
+        if (durationMs > 0) params.set("duration", String(Math.round(durationMs / 1000)));
+        let res = await fetch(`https://lrclib.net/api/get?${params}`);
+        let data = res.ok ? await res.json() : null;
+        if (!data?.syncedLyrics) {
+          res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(`${cleanTitle} ${mainArtist}`)}`);
+          const list = res.ok ? await res.json() : [];
+          data = Array.isArray(list) ? list.find((entry) => entry?.syncedLyrics) : null;
+        }
+        const parsed = data?.syncedLyrics ? parseLrc(data.syncedLyrics) : [];
+        lrcCache.set(trackUri, parsed);
+        if (alive && !lyricsDrawer?.hidden) updateLyricsFromSpicyLyrics();
+      } catch (_) {
+        lrcCache.set(trackUri, []);
+      } finally {
+        lrcInFlight.delete(trackUri);
+      }
+    }
+
     function updateLyricsFromSpicyLyrics() {
       if (!alive || !wasm || !root || lyricsDrawer?.hidden) return;
       if (Date.now() < lyricsReadyAfter) return;
@@ -183,18 +228,41 @@ function RitmoRustApp() {
           active: line.classList.contains("Active"),
         }))
         .filter((line) => line.text);
-      sourceLyricNodes = entries.map((line) => line.node);
-      const lines = entries.map(({ text, active }) => ({ text, active }));
+      const hasSpicySync = entries.some((line) => line.active);
+      const state = readState();
+      const dataItem = player?.data && (player.data.item || player.data.track || player.data.current_track);
+      const trackUri = String(dataItem?.uri || "");
+      let lines = entries.map(({ text, active }) => ({ text, active }));
+      let statusLabel = hasSpicySync ? "Sincronizadas con Spicy Lyrics" : (lines.length ? "Letras de Spicy Lyrics" : "Esperando letras");
+
+      if (!hasSpicySync && trackUri) {
+        const cachedLrc = lrcCache.get(trackUri);
+        if (!cachedLrc) {
+          fetchLrcFallback(trackUri, state.title, state.artist, state.duration);
+        } else if (cachedLrc.length) {
+          const pos = (Number(player?.getProgress?.()) || 0) + 150;
+          let activeIdx = -1;
+          for (let i = 0; i < cachedLrc.length; i += 1) {
+            if (cachedLrc[i].timeMs <= pos) activeIdx = i;
+            else break;
+          }
+          lines = cachedLrc.map((entry, idx) => ({ text: entry.text, active: idx === activeIdx }));
+          sourceLyricNodes = cachedLrc.map((entry) => ({ timeMs: entry.timeMs }));
+          statusLabel = "Sincronizadas con LRCLIB";
+        }
+      }
+
+      if (hasSpicySync || statusLabel !== "Sincronizadas con LRCLIB") {
+        sourceLyricNodes = entries.map((line) => line.node);
+      }
       const normalized = JSON.stringify(lines);
       if (normalized === lyricSnapshot) return;
       lyricSnapshot = normalized;
-      const activeLine = lines.find((line) => line.active);
       const rows = lines.map((line, index) =>
         callRustString("render_lyric_line", [line.text], index, Number(line.active)),
       ).join("");
       lyricMarkup = callRustString("render_lyrics_panel", [
-        readState().title || "Letras sincronizadas", rows,
-        activeLine ? "Sincronizadas con Spicy Lyrics" : (lines.length ? "Letras de Spicy Lyrics" : "Esperando letras"),
+        state.title || "Letras sincronizadas", rows, statusLabel,
       ]);
       paintLyrics();
     }
@@ -1265,7 +1333,12 @@ function RitmoRustApp() {
       const lyric = event.target.closest("[data-lyric-index]");
       if (lyric) {
         const source = sourceLyricNodes[Number(lyric.dataset.lyricIndex)];
-        source?.click();
+        if (typeof source?.timeMs === "number" && player) {
+          const duration = Number(player.getDuration()) || 0;
+          if (duration > 0) player.seek(Math.min(1, Math.max(0, source.timeMs / duration)));
+        } else {
+          source?.click?.();
+        }
         return;
       }
 
