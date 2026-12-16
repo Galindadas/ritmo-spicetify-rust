@@ -6,6 +6,14 @@ A Spicetify custom app whose page is rendered by Rust compiled to WebAssembly.
 The small JavaScript entry point is the adapter Spicetify requires for React
 mounting and access to `Spicetify.Player`.
 
+## Screenshots
+
+![Ritmo Main View](preview.jpg)
+
+| 10 Built-in Themes | Startup Screen |
+| :---: | :---: |
+| ![Ritmo Themes](themes-preview.png) | ![Iniciando Ritmo](startup-preview.jpg) |
+
 ## What it does
 
 - Provides a Ritmo home page inside Spotify and applies the Ritmo theme to
