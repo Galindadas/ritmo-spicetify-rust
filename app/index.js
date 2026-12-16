@@ -311,8 +311,7 @@ function RitmoRustApp() {
       if (!viewport) return;
       const current = follow && viewport.querySelector('[aria-current="true"]');
       if (current) {
-        const targetTop = Math.max(0, current.offsetTop - viewport.clientHeight / 3);
-        viewport.scrollTo({ top: targetTop, behavior: "smooth" });
+        viewport.scrollTop = Math.max(0, current.offsetTop - viewport.clientHeight / 2 + current.offsetHeight / 2);
       } else {
         viewport.scrollTop = scroll;
       }
