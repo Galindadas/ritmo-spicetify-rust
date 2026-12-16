@@ -564,6 +564,15 @@ body #Desktop_PanelContainer_Id > .spicy-dynamic-bg {
   display: none !important;
 }
 
+body #Desktop_PanelContainer_Id [data-testid="lyrics-card"],
+body #Desktop_PanelContainer_Id [class*="lyricsCard"],
+body .main-nowPlayingView-lyricsCard {
+  background: var(--ritmo-card) !important;
+  background-color: var(--ritmo-card) !important;
+  color: var(--ritmo-text) !important;
+  border: 1px solid var(--ritmo-line) !important;
+}
+
 body #SpicyLyricsNPVCard {
   color: var(--ritmo-text) !important;
   border: 1px solid var(--ritmo-line) !important;
