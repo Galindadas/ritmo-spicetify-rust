@@ -548,12 +548,35 @@ body .Root__right-sidebar:has(#Desktop_PanelContainer_Id) {
   background: var(--ritmo-bar) !important;
 }
 
+body #Desktop_PanelContainer_Id,
+body #Desktop_PanelContainer_Id .encore-dark-theme,
+body .Root__right-sidebar .encore-dark-theme,
+body .main-nowPlayingView-panel {
+  --background-base: var(--ritmo-panel) !important;
+  --background-highlight: var(--ritmo-card) !important;
+  --background-press: var(--ritmo-hover) !important;
+  --background-elevated-base: var(--ritmo-card) !important;
+  --background-elevated-highlight: var(--ritmo-hover) !important;
+  --background-tinted-base: var(--ritmo-card) !important;
+  --background-tinted-highlight: var(--ritmo-hover) !important;
+  --text-base: var(--ritmo-text) !important;
+  --text-subdued: var(--ritmo-muted) !important;
+  --essential-base: var(--ritmo-text) !important;
+  --essential-subdued: var(--ritmo-muted) !important;
+  --essential-bright-accent: var(--ritmo-accent) !important;
+  color: var(--ritmo-text) !important;
+}
+
 body #Desktop_PanelContainer_Id {
-  --background-base: var(--spice-sidebar);
   border-radius: 12px !important;
-  background: var(--spice-sidebar) !important;
+  background: var(--ritmo-panel) !important;
   box-shadow: none !important;
   clip-path: inset(0 round 12px);
+}
+
+body #Desktop_PanelContainer_Id :is(section, .main-nowPlayingView-section, [class*="nowPlayingView-section"]) {
+  background-color: var(--ritmo-card) !important;
+  border: 1px solid var(--ritmo-line);
 }
 
 body #Desktop_PanelContainer_Id::before {
