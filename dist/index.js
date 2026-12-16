@@ -203,7 +203,10 @@ function RitmoRustApp() {
         if (!data?.syncedLyrics) {
           res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(`${cleanTitle} ${mainArtist}`)}`);
           const list = res.ok ? await res.json() : [];
-          data = Array.isArray(list) ? list.find((entry) => entry?.syncedLyrics) : null;
+          const targetSec = durationMs > 0 ? durationMs / 1000 : 0;
+          data = Array.isArray(list) ? list.find((entry) =>
+            entry?.syncedLyrics && (!targetSec || !entry.duration || Math.abs(entry.duration - targetSec) <= 10)
+          ) : null;
         }
         const parsed = data?.syncedLyrics ? parseLrc(data.syncedLyrics) : [];
         lrcCache.set(trackUri, parsed);
