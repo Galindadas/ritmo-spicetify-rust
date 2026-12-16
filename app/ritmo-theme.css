@@ -315,16 +315,27 @@ body .main-view-container__scroll-node-child {
   background-color: var(--ritmo-base) !important;
 }
 
-body .main-entityHeader-backgroundColor {
-  background: linear-gradient(180deg, var(--ritmo-tint) 0%, var(--ritmo-base) 100%) !important;
+body .main-entityHeader-container,
+body [data-testid="user-profile-page"] {
+  --background-base: var(--ritmo-base) !important;
+  background-color: var(--ritmo-base) !important;
 }
 
-body .main-entityHeader-overlay {
+body .main-entityHeader-backgroundColor,
+body [class*="main-entityHeader-backgroundColor"] {
+  background: linear-gradient(180deg, var(--ritmo-tint) 0%, var(--ritmo-base) 100%) !important;
+  background-color: var(--ritmo-tint) !important;
+}
+
+body .main-entityHeader-overlay,
+body [class*="main-entityHeader-overlay"] {
   background: none !important;
 }
 
-body .main-actionBarBackground-background {
+body .main-actionBarBackground-background,
+body [class*="main-actionBarBackground-background"] {
   background: linear-gradient(180deg, color-mix(in srgb, var(--ritmo-tint) 45%, var(--ritmo-base)) 0%, var(--ritmo-base) 100%) !important;
+  background-color: transparent !important;
 }
 
 body .Root__top-container,
