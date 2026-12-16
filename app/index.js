@@ -70,6 +70,8 @@ function RitmoRustApp() {
     let lyricsRefreshTimer;
     const coverLookups = new Set();
 
+    const RITMO_VERSION = "1.1.0";
+    const RITMO_MANIFEST_URL = "https://raw.githubusercontent.com/Galindadas/ritmo-spicetify-rust/main/manifest.json";
     const utf8Encoder = new TextEncoder();
     const utf8Decoder = new TextDecoder();
     let progressNow = null;
@@ -216,6 +218,36 @@ function RitmoRustApp() {
         updateLyricsFromSpicyLyrics();
         paintLyrics();
       }
+    }
+
+    function isNewerVersion(remote, local) {
+      const a = String(remote || "").split(".").map((n) => parseInt(n, 10) || 0);
+      const b = String(local || "").split(".").map((n) => parseInt(n, 10) || 0);
+      for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+        if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+      }
+      return false;
+    }
+
+    async function checkForRitmoUpdate() {
+      try {
+        const res = await fetch(`${RITMO_MANIFEST_URL}?t=${Math.floor(Date.now() / 3600000)}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const manifest = await res.json();
+        const remote = String(manifest?.version || "").trim();
+        if (!remote || !isNewerVersion(remote, RITMO_VERSION) || !alive || !root) return;
+        const header = root.querySelector("[data-ritmo-theme-picker] > header");
+        if (header && !header.querySelector(".ritmo-update-pill")) {
+          const link = document.createElement("a");
+          link.className = "ritmo-update-pill";
+          link.href = "https://github.com/Galindadas/ritmo-spicetify-rust";
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = `Actualizar Ritmo (v${remote})`;
+          header.querySelector("h2")?.after(link);
+        }
+        window.Spicetify?.showNotification?.(`Nueva versión de Ritmo disponible: v${remote}`);
+      } catch (_) {}
     }
 
     function syncThemePicker() {
@@ -1292,6 +1324,7 @@ function RitmoRustApp() {
       if (pendingCollection) onCollectionRequest({ detail: pendingCollection });
       try { if (sessionStorage.getItem("ritmo-open-theme") === "1") openThemePicker(); } catch (_) {}
       window.dispatchEvent(new Event("ritmo:ready"));
+      checkForRitmoUpdate();
       libraryEntries = [...savedCollections, ...await loadLibrary()];
       libraryLoading = false;
       renderSidebarItems();
@@ -1302,6 +1335,7 @@ function RitmoRustApp() {
       if (alive && root) {
         root.innerHTML = "<section class='ritmo-error'><h1>No se pudo iniciar Ritmo</h1><p>Vuelve a compilar la app desde la carpeta del proyecto.</p></section>";
         window.dispatchEvent(new Event("ritmo:ready"));
+      checkForRitmoUpdate();
         console.error("Ritmo Rust/WASM failed to start:", error);
       }
     });
