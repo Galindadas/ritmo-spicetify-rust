@@ -589,7 +589,12 @@ body #Desktop_PanelContainer_Id > .spicy-dynamic-bg {
 
 body #Desktop_PanelContainer_Id [data-testid="lyrics-card"],
 body #Desktop_PanelContainer_Id [class*="lyricsCard"],
+body #Desktop_PanelContainer_Id [style*="--lyrics-color-background"],
 body .main-nowPlayingView-lyricsCard {
+  --lyrics-color-background: var(--ritmo-card) !important;
+  --lyrics-color-active: var(--ritmo-emphasis) !important;
+  --lyrics-color-inactive: var(--ritmo-muted) !important;
+  --lyrics-color-passed: var(--ritmo-muted) !important;
   background: var(--ritmo-card) !important;
   background-color: var(--ritmo-card) !important;
   color: var(--ritmo-text) !important;
