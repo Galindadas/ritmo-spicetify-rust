@@ -35,10 +35,14 @@
 .ritmo-hero-copy { position: relative; z-index: 1; min-width: 0; }
 .ritmo-hero-copy h2 { margin: 4px 0 7px; font-weight: 760; letter-spacing: -.045em; }
 .ritmo-artist { overflow: hidden; margin: 0; color: var(--ritmo-muted); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.ritmo-play { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; margin-top: 21px; padding: 0 19px; border: 0; border-radius: 999px; background: var(--rt-mint); color: var(--ritmo-on-accent); cursor: pointer; font: inherit; font-size: 12px; font-weight: 730; transition: background-color .16s ease, transform .16s ease; }
+.ritmo-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 21px; }
+.ritmo-play { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 19px; border: 0; border-radius: 999px; background: var(--rt-mint); color: var(--ritmo-on-accent); cursor: pointer; font: inherit; font-size: 12px; font-weight: 730; transition: background-color .16s ease, transform .16s ease; }
 .ritmo-play:hover { transform: translateY(-1px); background: var(--ritmo-emphasis); }
 .ritmo-play:active { transform: translateY(0); }
 .ritmo-play span { min-width: 55px; text-align: left; }
+.ritmo-like { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--rt-line); border-radius: 50%; background: var(--ritmo-card); color: var(--rt-muted); font: inherit; font-size: 17px; cursor: pointer; transition: background-color .16s ease, color .16s ease, border-color .16s ease, transform .16s ease; }
+.ritmo-like:hover { background: var(--ritmo-hover); color: var(--ritmo-emphasis); transform: translateY(-1px); }
+.ritmo-like[aria-pressed="true"] { border-color: color-mix(in srgb, var(--ritmo-accent) 55%, transparent); background: var(--ritmo-tint); color: var(--rt-mint); }
 .ritmo-hero-glow { position: absolute; right: -100px; bottom: -240px; width: 430px; height: 430px; border-radius: 50%; background: color-mix(in srgb, var(--ritmo-accent) 10%, transparent); filter: blur(7px); pointer-events: none; }
 .ritmo-lyrics { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 235px; max-height: 340px; margin-top: 16px; overflow: hidden; border: 1px solid var(--rt-line); border-radius: 15px; background: linear-gradient(120deg, var(--ritmo-tint), var(--ritmo-panel)); }
 .ritmo-lyrics > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px 8px; }

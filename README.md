@@ -44,10 +44,13 @@ irm https://raw.githubusercontent.com/Galindadas/ritmo-spicetify-rust/main/updat
   is a separate link to its own page. Click a row to select it, Ctrl/Command-click
   to toggle it, and Shift-click to select a range. The track number also toggles
   selection with a mouse or keyboard. Selected tracks can be added to the queue.
-- Opens the Rust-rendered lyrics panel with **Letras** on the transport, including
-  inside collection views. It reads the active Spicy Lyrics card when that
-  extension is installed and has loaded lyrics. The adapter reads the visible
-  lines and active-line state so Spicy Lyrics keeps its own timing and controls.
+- Opens the Rust-rendered lyrics panel with **Letras** on the top bar, including
+  inside collection views. It mirrors Spicy Lyrics with smooth line transitions
+  and automatically falls back to **LRCLIB** when Spotify/Spicy Lyrics has no
+  line timestamps.
+- Includes a **Like (`♥`)** toggle on the hero card, **1-click play / double-click
+  select** on track rows, **2×2 mosaic covers** for playlists without custom art,
+  and keyboard shortcuts (`/` to search, `Esc` to close the theme picker or lyrics).
 - Keeps Marketplace and existing extensions enabled; the active Spicetify theme
   is Ritmo's own, so another theme does not color the shell underneath it.
   Click the Ritmo icon in the top navigation to switch among Violeta, Oscuro,

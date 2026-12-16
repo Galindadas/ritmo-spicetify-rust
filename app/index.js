@@ -74,7 +74,7 @@ function RitmoRustApp() {
     let lyricsRefreshTimer;
     const coverLookups = new Set();
 
-    const RITMO_VERSION = "1.0.6";
+    const RITMO_VERSION = "1.0.7";
     const RITMO_MANIFEST_URL = "https://raw.githubusercontent.com/Galindadas/ritmo-spicetify-rust/main/manifest.json";
     const RITMO_RELEASE_URL = "https://github.com/Galindadas/ritmo-spicetify-rust/releases/latest";
     let availableUpdateVersion = "";
@@ -1370,6 +1370,7 @@ function RitmoRustApp() {
         switch (button.dataset.action) {
           case "open-update": showUpdateModal(); return;
           case "open-current-track": openCurrentTrack(); return;
+          case "toggle-like": player.toggleHeart?.(); window.setTimeout(paint, 140); return;
           case "toggle-sidebar": changeSidebarMode(); return;
           case "toggle-lyrics": toggleLyrics(); return;
           case "close-theme": closeThemePicker(); return;
@@ -1505,6 +1506,7 @@ function RitmoRustApp() {
       root.addEventListener("click", onClick);
       root.addEventListener("input", onInput);
       root.addEventListener("change", onChange);
+      document.addEventListener("keydown", onKeyDown);
       window.addEventListener("ritmo:open-collection", onCollectionRequest);
       window.addEventListener("ritmo:home", showRitmoHome);
       window.addEventListener("ritmo:open-theme", openThemePicker);
@@ -1528,6 +1530,25 @@ function RitmoRustApp() {
       paint();
     }
 
+    const onKeyDown = (event) => {
+      if (!alive || !root) return;
+      if (event.key === "Escape") {
+        const picker = root.querySelector("[data-ritmo-theme-picker]");
+        if (picker && !picker.hidden) { closeThemePicker(); return; }
+        if (lyricsDrawer && !lyricsDrawer.hidden) { toggleLyrics(); return; }
+        return;
+      }
+      if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === "INPUT" || activeTag === "TEXTAREA" || document.activeElement?.isContentEditable) return;
+        const target = root.querySelector("[data-track-search]") || root.querySelector("[data-library-search]");
+        if (target) {
+          event.preventDefault();
+          target.focus();
+        }
+      }
+    };
+
     start().catch((error) => {
       if (alive && root) {
         root.innerHTML = "<section class='ritmo-error'><h1>No se pudo iniciar Ritmo</h1><p>Vuelve a compilar la app desde la carpeta del proyecto.</p></section>";
@@ -1545,6 +1566,7 @@ function RitmoRustApp() {
       sidebarReturn?.remove();
       window.clearInterval(lyricsRefreshTimer);
       document.body.classList.remove("ritmo-active");
+      document.removeEventListener("keydown", onKeyDown);
       if (root) {
         root.removeEventListener("click", onClick);
         root.removeEventListener("input", onInput);

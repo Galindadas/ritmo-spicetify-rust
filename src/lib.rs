@@ -281,7 +281,7 @@ pub extern "C" fn render_transport() -> u32 {
 pub extern "C" fn render(
     title_pointer: u32, title_length: u32, artist_markup_pointer: u32, artist_markup_length: u32,
     cover_pointer: u32, cover_length: u32,
-    _progress_ms: u32, _duration_ms: u32, is_playing: u32, _is_liked: u32,
+    _progress_ms: u32, _duration_ms: u32, is_playing: u32, is_liked: u32,
     _shuffle: u32, _repeat_mode: u32, _volume: u32,
 ) -> u32 {
     let raw_title = read_utf8(title_pointer, title_length);
@@ -293,6 +293,9 @@ pub extern "C" fn render(
     } else { "<span class='ritmo-hero-note' aria-hidden='true'>♫</span>".to_owned() };
     let play_icon = if is_playing == 1 { "Ⅱ" } else { "▶" };
     let play_label = if is_playing == 1 { "Pausar" } else { "Reproducir" };
+    let liked_pressed = if is_liked == 1 { "true" } else { "false" };
+    let liked_icon = if is_liked == 1 { "♥" } else { "♡" };
+    let liked_label = if is_liked == 1 { "Quitar de Me gusta" } else { "Guardar en Me gusta" };
     let artist_markup = if artist_markup.is_empty() {
         "<span class='ritmo-artist-link'>Tu música te espera</span>".to_owned()
     } else { artist_markup };
@@ -302,7 +305,8 @@ pub extern "C" fn render(
         "<section class='ritmo-page' aria-label='Ritmo'>\
          <section class='ritmo-hero' aria-label='Reproducción actual'><div class='ritmo-hero-art'>{artwork}</div>\
          <div class='ritmo-hero-copy'><p class='ritmo-now-label'>En reproducción</p><h2><button type='button' class='ritmo-hero-title-btn' data-action='open-current-track'>{title}</button></h2><p class='ritmo-artist'>{artist_markup}</p>\
-         <button class='ritmo-play' data-action='play' aria-label='{play_label}' title='{play_label}'>{play_icon}<span>{play_label}</span></button></div>\
+         <div class='ritmo-hero-actions'><button class='ritmo-play' data-action='play' aria-label='{play_label}' title='{play_label}'>{play_icon}<span>{play_label}</span></button>\
+         <button type='button' class='ritmo-like' data-action='toggle-like' aria-pressed='{liked_pressed}' aria-label='{liked_label}' title='{liked_label}'>{liked_icon}</button></div></div>\
          </section>\
          <section class='ritmo-library'><div class='ritmo-section-top'><h1>Tu música</h1>\
          <div class='ritmo-library-tools'><label class='ritmo-search'><span aria-hidden='true'>⌕</span><input type='search' data-library-search placeholder='Buscar en tu música' aria-label='Buscar en tu música'></label>\
@@ -318,27 +322,29 @@ pub extern "C" fn render(
     publish(html)
 }
 
+fn is_newer_version_str(remote: &str, local: &str) -> bool {
+    let mut a = remote.trim().trim_start_matches(['v', 'V']).split('.');
+    let mut b = local.trim().trim_start_matches(['v', 'V']).split('.');
+    loop {
+        let pa = a.next();
+        let pb = b.next();
+        if pa.is_none() && pb.is_none() { return false; }
+        let va: u32 = pa.and_then(|s| s.parse().ok()).unwrap_or(0);
+        let vb: u32 = pb.and_then(|s| s.parse().ok()).unwrap_or(0);
+        if va != vb { return va > vb; }
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn is_newer_version(
     remote_pointer: u32, remote_length: u32, local_pointer: u32, local_length: u32,
 ) -> u32 {
     let remote = read_utf8(remote_pointer, remote_length);
     let local = read_utf8(local_pointer, local_length);
-    let mut a = remote.trim().trim_start_matches(['v', 'V']).split('.');
-    let mut b = local.trim().trim_start_matches(['v', 'V']).split('.');
-    loop {
-        let pa = a.next();
-        let pb = b.next();
-        if pa.is_none() && pb.is_none() { return 0; }
-        let va: u32 = pa.and_then(|s| s.parse().ok()).unwrap_or(0);
-        let vb: u32 = pb.and_then(|s| s.parse().ok()).unwrap_or(0);
-        if va != vb { return u32::from(va > vb); }
-    }
+    u32::from(is_newer_version_str(&remote, &local))
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn parse_lrc(lrc_pointer: u32, lrc_length: u32) -> u32 {
-    let raw = read_utf8(lrc_pointer, lrc_length);
+fn parse_lrc_str(raw: &str) -> String {
     let mut entries: Vec<(u32, String)> = Vec::new();
     for line in raw.lines() {
         let mut rest = line.trim();
@@ -382,7 +388,13 @@ pub extern "C" fn parse_lrc(lrc_pointer: u32, lrc_length: u32) -> u32 {
     for (t, text) in entries {
         let _ = writeln!(out, "{t}\t{text}");
     }
-    publish(out)
+    out
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn parse_lrc(lrc_pointer: u32, lrc_length: u32) -> u32 {
+    let raw = read_utf8(lrc_pointer, lrc_length);
+    publish(parse_lrc_str(&raw))
 }
 
 #[unsafe(no_mangle)]
@@ -443,14 +455,10 @@ pub extern "C" fn render_update_modal(
     publish(html)
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn extract_entity_uri(
-    raw_pointer: u32, raw_length: u32, kind_pointer: u32, kind_length: u32,
-) -> u32 {
-    let raw = read_utf8(raw_pointer, raw_length);
-    let kind = read_utf8(kind_pointer, kind_length).to_ascii_lowercase();
+fn extract_entity_uri_str(raw: &str, kind: &str) -> String {
+    let kind = kind.to_ascii_lowercase();
     if kind.is_empty() || raw.is_empty() {
-        return publish(String::new());
+        return String::new();
     }
     let lower = raw.to_ascii_lowercase();
     let spotify_prefix = format!("spotify:{kind}:");
@@ -460,36 +468,45 @@ pub extern "C" fn extract_entity_uri(
     } else if let Some(idx) = lower.find(&web_prefix) {
         &raw[idx + web_prefix.len()..]
     } else {
-        return publish(String::new());
+        return String::new();
     };
     let id: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
-    if id.is_empty() {
-        publish(String::new())
-    } else {
-        publish(format!("spotify:{kind}:{id}"))
-    }
+    if id.is_empty() { String::new() } else { format!("spotify:{kind}:{id}") }
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn normalize_image_url(raw_pointer: u32, raw_length: u32) -> u32 {
-    let source = read_utf8(raw_pointer, raw_length);
+pub extern "C" fn extract_entity_uri(
+    raw_pointer: u32, raw_length: u32, kind_pointer: u32, kind_length: u32,
+) -> u32 {
+    let raw = read_utf8(raw_pointer, raw_length);
+    let kind = read_utf8(kind_pointer, kind_length);
+    publish(extract_entity_uri_str(&raw, &kind))
+}
+
+fn normalize_image_url_str(source: &str) -> String {
     let trimmed = source.trim();
     let lower = trimmed.to_ascii_lowercase();
     if lower.starts_with("https://") || lower.starts_with("http://") {
-        return publish(trimmed.to_owned());
+        return trimmed.to_owned();
     }
     let rest = if let Some(r) = trimmed.strip_prefix("spotify:image:") {
         r
     } else if let Some(r) = trimmed.strip_prefix("image://") {
         r
     } else {
-        return publish(String::new());
+        return String::new();
     };
     if !rest.is_empty() && rest.chars().all(|c| c.is_ascii_alphanumeric()) {
-        publish(format!("https://i.scdn.co/image/{rest}"))
+        format!("https://i.scdn.co/image/{rest}")
     } else {
-        publish(String::new())
+        String::new()
     }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn normalize_image_url(raw_pointer: u32, raw_length: u32) -> u32 {
+    let source = read_utf8(raw_pointer, raw_length);
+    publish(normalize_image_url_str(&source))
 }
 
 fn fold_search_text(input: &str) -> String {
@@ -510,19 +527,23 @@ fn fold_search_text(input: &str) -> String {
     out
 }
 
+fn matches_search_str(haystack: &str, query: &str) -> bool {
+    let folded_query = fold_search_text(query);
+    let terms: Vec<&str> = folded_query.split_whitespace().collect();
+    if terms.is_empty() {
+        return true;
+    }
+    let folded_haystack = fold_search_text(haystack);
+    terms.iter().all(|term| folded_haystack.contains(term))
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn matches_search(
     haystack_pointer: u32, haystack_length: u32, query_pointer: u32, query_length: u32,
 ) -> u32 {
-    let query_raw = read_utf8(query_pointer, query_length);
-    let query = fold_search_text(&query_raw);
-    let terms: Vec<&str> = query.split_whitespace().collect();
-    if terms.is_empty() {
-        return 1;
-    }
-    let haystack_raw = read_utf8(haystack_pointer, haystack_length);
-    let haystack = fold_search_text(&haystack_raw);
-    u32::from(terms.iter().all(|term| haystack.contains(term)))
+    let haystack = read_utf8(haystack_pointer, haystack_length);
+    let query = read_utf8(query_pointer, query_length);
+    u32::from(matches_search_str(&haystack, &query))
 }
 
 #[unsafe(no_mangle)]
@@ -539,5 +560,61 @@ pub extern "C" fn render_detail_status(
         } else {
             publish(format!("<p class='ritmo-detail-error'>{}</p>", escape_html(&err)))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn escapes_html_entities() {
+        assert_eq!(escape_html("<script>'\"&"), "&lt;script&gt;&#39;&quot;&amp;");
+    }
+
+    #[test]
+    fn folds_accents_and_case() {
+        assert_eq!(fold_search_text("Música Ñandú Árbol"), "musica nandu arbol");
+    }
+
+    #[test]
+    fn compares_semver_versions() {
+        assert!(is_newer_version_str("1.0.7", "1.0.6"));
+        assert!(!is_newer_version_str("v1.0.6", "1.0.6"));
+        assert!(!is_newer_version_str("1.0.5", "1.0.6"));
+    }
+
+    #[test]
+    fn parses_and_sorts_lrc_lines() {
+        let sample = "[00:12.50]Segunda\n[00:05.1]Primera\n[00:20]Tercera";
+        assert_eq!(parse_lrc_str(sample), "5100\tPrimera\n12500\tSegunda\n20000\tTercera\n");
+    }
+
+    #[test]
+    fn extracts_spotify_and_web_uris() {
+        assert_eq!(
+            extract_entity_uri_str("https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy?si=1", "album"),
+            "spotify:album:4aawyAB9vmqN3uQ7FjRGTy"
+        );
+        assert_eq!(
+            extract_entity_uri_str("spotify:playlist:37i9dQZF1DXcBWIGoYBM5M", "playlist"),
+            "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"
+        );
+    }
+
+    #[test]
+    fn normalizes_spotify_image_urls() {
+        assert_eq!(
+            normalize_image_url_str("spotify:image:ab67616d0000b273"),
+            "https://i.scdn.co/image/ab67616d0000b273"
+        );
+        assert_eq!(normalize_image_url_str("https://i.scdn.co/image/abc"), "https://i.scdn.co/image/abc");
+        assert_eq!(normalize_image_url_str("javascript:alert(1)"), "");
+    }
+
+    #[test]
+    fn matches_multi_term_accent_insensitive_search() {
+        assert!(matches_search_str("Canciones que te gustan · Música", "musica gustan"));
+        assert!(!matches_search_str("Canciones que te gustan", "podcast"));
     }
 }
