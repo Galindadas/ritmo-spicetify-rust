@@ -277,6 +277,7 @@ pub extern "C" fn render_transport() -> u32 {
       </div>\
       <label class='ritmo-transport-volume'><span>Volumen</span><input type='range' data-volume min='0' max='100' value='0' aria-label='Volumen en Ritmo'></label>\
       <div class='ritmo-transport-extras'>\
+        <a class='ritmo-update-pill' data-ritmo-update href='https://github.com/Galindadas/ritmo-spicetify-rust/releases/latest' target='_blank' rel='noopener noreferrer' hidden>Actualizar</a>\
         <button type='button' class='ritmo-side-switch' data-action='toggle-lyrics' aria-pressed='false'>Letras</button>\
         <button type='button' class='ritmo-side-switch' data-action='toggle-sidebar' aria-pressed='false' hidden>Biblioteca</button>\
       </div>\

@@ -236,11 +236,16 @@ function RitmoRustApp() {
         const manifest = await res.json();
         const remote = String(manifest?.version || "").trim();
         if (!remote || !isNewerVersion(remote, RITMO_VERSION) || !alive || !root) return;
+        const transportLink = root.querySelector("[data-ritmo-update]");
+        if (transportLink) {
+          transportLink.textContent = `Actualizar v${remote}`;
+          transportLink.hidden = false;
+        }
         const header = root.querySelector("[data-ritmo-theme-picker] > header");
         if (header && !header.querySelector(".ritmo-update-pill")) {
           const link = document.createElement("a");
           link.className = "ritmo-update-pill";
-          link.href = "https://github.com/Galindadas/ritmo-spicetify-rust";
+          link.href = "https://github.com/Galindadas/ritmo-spicetify-rust/releases/latest";
           link.target = "_blank";
           link.rel = "noopener noreferrer";
           link.textContent = `Actualizar Ritmo (v${remote})`;
