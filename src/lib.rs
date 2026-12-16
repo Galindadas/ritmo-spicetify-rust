@@ -442,3 +442,102 @@ pub extern "C" fn render_update_modal(
     );
     publish(html)
 }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn extract_entity_uri(
+    raw_pointer: u32, raw_length: u32, kind_pointer: u32, kind_length: u32,
+) -> u32 {
+    let raw = read_utf8(raw_pointer, raw_length);
+    let kind = read_utf8(kind_pointer, kind_length).to_ascii_lowercase();
+    if kind.is_empty() || raw.is_empty() {
+        return publish(String::new());
+    }
+    let lower = raw.to_ascii_lowercase();
+    let spotify_prefix = format!("spotify:{kind}:");
+    let web_prefix = format!("open.spotify.com/{kind}/");
+    let rest = if let Some(idx) = lower.find(&spotify_prefix) {
+        &raw[idx + spotify_prefix.len()..]
+    } else if let Some(idx) = lower.find(&web_prefix) {
+        &raw[idx + web_prefix.len()..]
+    } else {
+        return publish(String::new());
+    };
+    let id: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric()).collect();
+    if id.is_empty() {
+        publish(String::new())
+    } else {
+        publish(format!("spotify:{kind}:{id}"))
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn normalize_image_url(raw_pointer: u32, raw_length: u32) -> u32 {
+    let source = read_utf8(raw_pointer, raw_length);
+    let trimmed = source.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("https://") || lower.starts_with("http://") {
+        return publish(trimmed.to_owned());
+    }
+    let rest = if let Some(r) = trimmed.strip_prefix("spotify:image:") {
+        r
+    } else if let Some(r) = trimmed.strip_prefix("image://") {
+        r
+    } else {
+        return publish(String::new());
+    };
+    if !rest.is_empty() && rest.chars().all(|c| c.is_ascii_alphanumeric()) {
+        publish(format!("https://i.scdn.co/image/{rest}"))
+    } else {
+        publish(String::new())
+    }
+}
+
+fn fold_search_text(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        let mapped = match ch {
+            'á' | 'à' | 'ä' | 'â' | 'ã' | 'Á' | 'À' | 'Ä' | 'Â' | 'Ã' => 'a',
+            'é' | 'è' | 'ë' | 'ê' | 'É' | 'È' | 'Ë' | 'Ê' => 'e',
+            'í' | 'ì' | 'ï' | 'î' | 'Í' | 'Ì' | 'Ï' | 'Î' => 'i',
+            'ó' | 'ò' | 'ö' | 'ô' | 'õ' | 'Ó' | 'Ò' | 'Ö' | 'Ô' | 'Õ' => 'o',
+            'ú' | 'ù' | 'ü' | 'û' | 'Ú' | 'Ù' | 'Ü' | 'Û' => 'u',
+            'ñ' | 'Ñ' => 'n',
+            'ç' | 'Ç' => 'c',
+            _ => ch.to_ascii_lowercase(),
+        };
+        out.push(mapped);
+    }
+    out
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn matches_search(
+    haystack_pointer: u32, haystack_length: u32, query_pointer: u32, query_length: u32,
+) -> u32 {
+    let query_raw = read_utf8(query_pointer, query_length);
+    let query = fold_search_text(&query_raw);
+    let terms: Vec<&str> = query.split_whitespace().collect();
+    if terms.is_empty() {
+        return 1;
+    }
+    let haystack_raw = read_utf8(haystack_pointer, haystack_length);
+    let haystack = fold_search_text(&haystack_raw);
+    u32::from(terms.iter().all(|term| haystack.contains(term)))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_detail_status(
+    loading: u32, is_show: u32, error_pointer: u32, error_length: u32,
+) -> u32 {
+    if loading == 1 {
+        let what = if is_show == 1 { "episodios" } else { "canciones" };
+        publish(format!("<p class='ritmo-detail-loading'>Cargando {what}…</p>"))
+    } else {
+        let err = read_utf8(error_pointer, error_length);
+        if err.is_empty() {
+            publish(String::new())
+        } else {
+            publish(format!("<p class='ritmo-detail-error'>{}</p>", escape_html(&err)))
+        }
+    }
+}

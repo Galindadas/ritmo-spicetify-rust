@@ -137,11 +137,15 @@ function RitmoRustApp() {
       try {
         const args = fields.flatMap((field) => [field.pointer, field.length]);
         const markup = outputString(wasm.render_detail(...args));
-        return detailLoading
-          ? markup.replace("<div class='ritmo-track-list'", `<p class='ritmo-detail-loading'>Cargando ${collectionCategory(detail) === "show" ? "episodios" : "canciones"}…</p><div class='ritmo-track-list'`)
-          : detailError
-            ? markup.replace("<div class='ritmo-track-list'", `<p class='ritmo-detail-error'>${escapeHtml(detailError)}</p><div class='ritmo-track-list'`)
-            : markup;
+        const statusHtml = callRustString(
+          "render_detail_status",
+          [detailError || ""],
+          Number(detailLoading),
+          Number(collectionCategory(detail) === "show"),
+        );
+        return statusHtml
+          ? markup.replace("<div class='ritmo-track-list'", `${statusHtml}<div class='ritmo-track-list'`)
+          : markup;
       } finally { for (const field of fields) wasm.dealloc(field.pointer, field.length); }
     }
 
@@ -523,9 +527,10 @@ function RitmoRustApp() {
           continue;
         }
         const source = String(value).trim();
-        if (/^https?:\/\//i.test(source)) return source;
-        const spotifyImage = source.match(/^(?:spotify:image:|image:\/\/)([a-zA-Z0-9]+)$/);
-        if (spotifyImage) return `https://i.scdn.co/image/${spotifyImage[1]}`;
+        if (source) {
+          const resolved = callRustString("normalize_image_url", [source]);
+          if (resolved) return resolved;
+        }
       }
       return "";
     }
@@ -538,10 +543,9 @@ function RitmoRustApp() {
       ];
       for (const candidate of candidates) {
         const text = String(candidate || "");
-        const spotify = text.match(new RegExp(`spotify:${kind}:([A-Za-z0-9]+)`, "i"));
-        const web = text.match(new RegExp(`open\\.spotify\\.com/${kind}/([A-Za-z0-9]+)`, "i"));
-        if (spotify) return `spotify:${kind}:${spotify[1]}`;
-        if (web) return `spotify:${kind}:${web[1]}`;
+        if (!text) continue;
+        const uri = callRustString("extract_entity_uri", [text, kind]);
+        if (uri) return uri;
       }
       return "";
     }
@@ -649,11 +653,9 @@ function RitmoRustApp() {
 
     function renderSidebarItems() {
       if (!sidebar) return;
-      const terms = normalizeSearch(sidebarQuery).trim().split(/\s+/).filter(Boolean);
-      const items = libraryEntries.filter((item) => {
-        const name = normalizeSearch(item.name);
-        return (sidebarKind === "all" || collectionCategory(item) === sidebarKind) && terms.every((term) => name.includes(term));
-      });
+      const items = libraryEntries.filter((item) =>
+        (sidebarKind === "all" || collectionCategory(item) === sidebarKind) && matchesSearch(item.name, sidebarQuery),
+      );
       const shown = items.slice(0, sidebarLimit);
       sidebar.querySelector("[data-ritmo-side-items]").innerHTML = shown.map((item) =>
         callRustString("render_sidebar_item", [item.name, item.uri, item.image || item.mosaic?.[0], item.kind.toLowerCase()]),
@@ -738,8 +740,13 @@ function RitmoRustApp() {
       }
     }
 
-    function normalizeSearch(text) {
-      return text.toLocaleLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+    function matchesSearch(haystack, query) {
+      const fields = [haystack || "", query || ""].map(utf8Pointer);
+      try {
+        return wasm.matches_search(...fields.flatMap((f) => [f.pointer, f.length])) === 1;
+      } finally {
+        for (const f of fields) wasm.dealloc(f.pointer, f.length);
+      }
     }
 
     function applyTrackFilter() {
@@ -747,10 +754,9 @@ function RitmoRustApp() {
       if (!detail || !list) return;
       const search = root.querySelector("[data-track-search]");
       if (search && search.value !== trackQuery) search.value = trackQuery;
-      const terms = normalizeSearch(trackQuery).trim().split(/\s+/).filter(Boolean);
       matchingTrackRows = detail.tracks.flatMap((track, index) => {
-        const text = normalizeSearch([track.name, track.artist, track.album].join(" "));
-        return terms.every((term) => text.includes(term)) ? [{ track, position: index + 1 }] : [];
+        const text = [track.name, track.artist, track.album].join(" ");
+        return matchesSearch(text, trackQuery) ? [{ track, position: index + 1 }] : [];
       });
       const shown = matchingTrackRows.slice(0, trackVisibleLimit);
       list.innerHTML = renderTrackRows(shown);
@@ -1280,11 +1286,9 @@ function RitmoRustApp() {
       syncLibraryView(grid);
       const search = root.querySelector("[data-library-search]");
       if (search && search.value !== libraryQuery) search.value = libraryQuery;
-      const terms = normalizeSearch(libraryQuery).trim().split(/\s+/).filter(Boolean);
       const matches = libraryEntries.filter((item) => {
         const type = collectionCategory(item);
-        const name = normalizeSearch(item.name);
-        return (activeLibraryKind === "all" || type === activeLibraryKind) && terms.every((term) => name.includes(term));
+        return (activeLibraryKind === "all" || type === activeLibraryKind) && matchesSearch(item.name, libraryQuery);
       });
       const shown = matches.slice(0, libraryVisibleLimit);
       grid.innerHTML = renderLibrary(shown);
