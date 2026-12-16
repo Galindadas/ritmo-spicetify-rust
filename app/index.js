@@ -1310,7 +1310,7 @@ function RitmoRustApp() {
       }
 
       if (selectButton && !event.target.closest("button, a")) {
-        if ((event.ctrlKey || event.metaKey || event.shiftKey)) {
+        if (event.detail === 2 || event.ctrlKey || event.metaKey || event.shiftKey) {
           selectTrack(selectButton.dataset.trackSelect, event);
         } else if (player) {
           player.playUri(trackRow.dataset.trackUri).catch((error) => console.info("Ritmo: no se pudo reproducir la canción", error));
