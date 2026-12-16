@@ -338,6 +338,18 @@ body [class*="main-actionBarBackground-background"] {
   background-color: transparent !important;
 }
 
+body .main-topBar-background,
+body [class*="main-topBar-background"] {
+  background: var(--ritmo-base) !important;
+  background-color: var(--ritmo-base) !important;
+}
+
+body .main-topBar-overlay,
+body [class*="main-topBar-overlay"] {
+  background: none !important;
+  background-color: transparent !important;
+}
+
 body .Root__top-container,
 body .Root__globalNav {
   background: var(--ritmo-bar) !important;
