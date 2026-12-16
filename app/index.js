@@ -470,6 +470,7 @@ function RitmoRustApp() {
       const toggle = root.querySelector("[data-action='toggle-sidebar']");
       if (toggle) {
         toggle.hidden = !available;
+        toggle.textContent = active ? "Biblioteca" : "Volver a Ritmo";
         toggle.title = active ? "Cambiar a la biblioteca de Spotify" : "Cambiar a la biblioteca de Ritmo";
         toggle.setAttribute("aria-label", toggle.title);
         toggle.setAttribute("aria-pressed", String(active));

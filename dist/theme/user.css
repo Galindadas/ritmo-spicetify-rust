@@ -551,6 +551,8 @@ body .Root__right-sidebar:has(#Desktop_PanelContainer_Id) {
 body #Desktop_PanelContainer_Id,
 body #Desktop_PanelContainer_Id .encore-dark-theme,
 body .Root__right-sidebar .encore-dark-theme,
+body #Desktop_LeftSidebar_Id .encore-dark-theme,
+body .Root__left-sidebar .encore-dark-theme,
 body .main-nowPlayingView-panel {
   --background-base: var(--ritmo-panel) !important;
   --background-highlight: var(--ritmo-card) !important;
