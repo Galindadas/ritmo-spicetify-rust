@@ -7,10 +7,11 @@
     const savedTheme = localStorage.getItem("ritmo-theme");
     if (/^(violeta|oscuro|blanco|jade|oceano|carmesi|ambar|nordico|medianoche|crema)$/.test(savedTheme)) html.dataset.ritmoTheme = savedTheme;
   } catch (_) {}
+  const isEs = /^es\b/i.test(navigator.language || navigator.languages?.[0] || "es");
   const screen = document.createElement("div");
   screen.className = "ritmo-start-screen";
   screen.setAttribute("role", "status");
-  screen.innerHTML = "<span class='ritmo-start-mark' aria-hidden='true'><i></i></span><strong>Iniciando Ritmo</strong>";
+  screen.innerHTML = `<span class='ritmo-start-mark' aria-hidden='true'><i></i></span><strong>${isEs ? "Iniciando Ritmo" : "Starting Ritmo"}</strong>`;
   html.classList.add(bootClass);
 
   const adOrigin = "https://open.spotifycdn.com";
