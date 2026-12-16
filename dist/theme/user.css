@@ -366,13 +366,13 @@ body .Root__globalNav {
 }
 
 #Desktop_LeftSidebar_Id.ritmo-sidebar-active { position: relative; }
-#Desktop_LeftSidebar_Id.ritmo-sidebar-active > :not(.ritmo-sidebar-host) {
+#Desktop_LeftSidebar_Id.ritmo-sidebar-active > :not(.ritmo-sidebar-host):not([role="separator"]):not([class*="resizer"]):not([class*="Resizer"]) {
   visibility: hidden !important;
   pointer-events: none;
 }
 .ritmo-sidebar-host {
   position: absolute;
-  inset: 0;
+  inset: 0 6px 0 0;
   z-index: 1;
   box-sizing: border-box;
   padding: 14px 10px 8px;
