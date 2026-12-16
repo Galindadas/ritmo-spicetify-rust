@@ -407,7 +407,12 @@ pub extern "C" fn render_update_modal(
         raw_notes.trim()
     });
     let command = escape_html(&read_utf8(command_pointer, command_length));
-    let url = safe_http_url(&read_utf8(url_pointer, url_length));
+    let raw_url = read_utf8(url_pointer, url_length);
+    let url = if raw_url.starts_with("https://") || raw_url.starts_with("http://") {
+        escape_html(&raw_url)
+    } else {
+        "#".to_owned()
+    };
     let (lbl_inst, lbl_avail, lbl_notes, lbl_steps, steps_body, lbl_copy, lbl_rel) = if is_es == 1 {
         (
             "Versión instalada:", "Disponible:", "Novedades", "Cómo actualizar (2 pasos)",

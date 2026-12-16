@@ -13,6 +13,7 @@ $themeColorsPath = Join-Path $projectRoot 'theme\color.ini'
 
 rustup target add wasm32-unknown-unknown
 cargo build --manifest-path (Join-Path $projectRoot 'Cargo.toml') --release --target wasm32-unknown-unknown
+if ($LASTEXITCODE -ne 0) { throw "Cargo build failed with exit code $LASTEXITCODE" }
 
 if (-not (Test-Path -LiteralPath $rustTarget)) {
     throw "Rust did not produce the expected WebAssembly file: $rustTarget"
