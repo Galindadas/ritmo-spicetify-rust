@@ -620,6 +620,10 @@ body #SpicyLyricsNPVCard .CardControl {
   box-shadow: inset 0 0 0 1px var(--ritmo-line) !important;
 }
 
+body #SpicyLyricsNPVCard .CardControl + .CardControl {
+  margin-inline-start: 6px !important;
+}
+
 body #SpicyLyricsNPVCard .CardControl:hover {
   background: rgba(var(--ritmo-accent-rgb), .2) !important;
 }
