@@ -70,8 +70,16 @@ function RitmoRustApp() {
     let lyricsRefreshTimer;
     const coverLookups = new Set();
 
+    const utf8Encoder = new TextEncoder();
+    const utf8Decoder = new TextDecoder();
+    let progressNow = null;
+    let progressTotal = null;
+    let progressBar = null;
+    let volumeBar = null;
+    let lyricsDrawer = null;
+
     function utf8Pointer(value) {
-      const bytes = new TextEncoder().encode(value || "");
+      const bytes = utf8Encoder.encode(value || "");
       const pointer = wasm.alloc(bytes.length);
       if (bytes.length) new Uint8Array(wasm.memory.buffer, pointer, bytes.length).set(bytes);
       return { pointer, length: bytes.length };
@@ -79,7 +87,7 @@ function RitmoRustApp() {
 
     function outputString(pointer) {
       const length = wasm.output_len();
-      return new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, pointer, length));
+      return utf8Decoder.decode(new Uint8Array(wasm.memory.buffer, pointer, length));
     }
 
     function callRustString(method, values, ...numbers) {
@@ -158,7 +166,7 @@ function RitmoRustApp() {
     }
 
     function updateLyricsFromSpicyLyrics() {
-      if (!alive || !wasm || !root) return;
+      if (!alive || !wasm || !root || lyricsDrawer?.hidden) return;
       if (Date.now() < lyricsReadyAfter) return;
       const card = document.querySelector("#SpicyLyricsNPVCard");
       const source = card && card.querySelector("#SpicyLyricsPage .SpicyLyricsScrollContainer");
@@ -200,11 +208,14 @@ function RitmoRustApp() {
     }
 
     function toggleLyrics() {
-      const drawer = root.querySelector("[data-ritmo-lyrics]");
+      const drawer = lyricsDrawer || root.querySelector("[data-ritmo-lyrics]");
       if (!drawer) return;
       drawer.hidden = !drawer.hidden;
       root.querySelector("[data-action='toggle-lyrics']")?.setAttribute("aria-pressed", String(!drawer.hidden));
-      if (!drawer.hidden) paintLyrics();
+      if (!drawer.hidden) {
+        updateLyricsFromSpicyLyrics();
+        paintLyrics();
+      }
     }
 
     function syncThemePicker() {
@@ -816,24 +827,34 @@ function RitmoRustApp() {
 
     function updateProgress() {
       if (!alive || !wasm || !player || !root) return;
-      updateLyricsFromSpicyLyrics();
+      if (!lyricsDrawer?.hidden) updateLyricsFromSpicyLyrics();
       const progress = Math.max(0, Number(player.getProgress()) || 0);
       const duration = Math.max(0, Number(player.getDuration()) || 0);
-      const current = root.querySelector("[data-progress-now]");
-      const total = root.querySelector("[data-progress-total]");
-      const bar = root.querySelector("[data-progress]");
-      const volume = root.querySelector("[data-volume]");
-      if (current && !bar?.matches(":active")) current.textContent = formatTime(Math.min(progress, duration || progress));
-      if (total) total.textContent = formatTime(duration);
+      const current = progressNow;
+      const total = progressTotal;
+      const bar = progressBar;
+      const volume = volumeBar;
+      if (current && !bar?.matches(":active")) {
+        const nextNow = formatTime(Math.min(progress, duration || progress));
+        if (current.textContent !== nextNow) current.textContent = nextNow;
+      }
+      if (total) {
+        const nextTotal = formatTime(duration);
+        if (total.textContent !== nextTotal) total.textContent = nextTotal;
+      }
       if (bar) {
         bar.disabled = !duration;
         if (duration && !bar.matches(":active")) {
-          bar.value = String(Math.min(1000, Math.round(progress * 1000 / duration)));
-          bar.setAttribute("aria-valuetext", `${formatTime(progress)} de ${formatTime(duration)}`);
+          const nextValue = String(Math.min(1000, Math.round(progress * 1000 / duration)));
+          if (bar.value !== nextValue) {
+            bar.value = nextValue;
+            bar.setAttribute("aria-valuetext", `${formatTime(progress)} de ${formatTime(duration)}`);
+          }
         }
       }
       if (volume && !volume.matches(":active")) {
-        volume.value = String(Math.round((Number(player.getVolume()) || 0) * 100));
+        const nextVol = String(Math.round((Number(player.getVolume()) || 0) * 100));
+        if (volume.value !== nextVol) volume.value = nextVol;
       }
     }
 
@@ -1245,6 +1266,11 @@ function RitmoRustApp() {
       wasm = result.instance.exports;
       root.innerHTML = outputString(wasm.render_transport()) + outputString(wasm.render_theme_picker()) +
         "<div data-ritmo-lyrics hidden></div><div data-ritmo-content></div>";
+      progressNow = root.querySelector("[data-progress-now]");
+      progressTotal = root.querySelector("[data-progress-total]");
+      progressBar = root.querySelector("[data-progress]");
+      volumeBar = root.querySelector("[data-volume]");
+      lyricsDrawer = root.querySelector("[data-ritmo-lyrics]");
       mountSidebar();
       lyricMarkup = callRustString("render_lyrics_panel", ["Letras sincronizadas", "", "Abre Spicy Lyrics para sincronizar las letras en Ritmo"]);
       root.addEventListener("click", onClick);
@@ -1257,7 +1283,7 @@ function RitmoRustApp() {
       player.addEventListener("onplaypause", paint);
       player.addEventListener("onprogress", updateProgress);
       lyricsRefreshTimer = window.setInterval(() => {
-        if (!player.isPlaying()) updateProgress();
+        if (!player.isPlaying() && !document.hidden) updateProgress();
       }, 500);
       paint();
       updateProgress();

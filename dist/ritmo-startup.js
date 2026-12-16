@@ -38,7 +38,8 @@
     for (const { addedNodes } of records) {
       for (const node of addedNodes) {
         if (node.nodeType !== Node.ELEMENT_NODE) continue;
-        prepareLeaderboardFrame(node.matches(frameSelector) ? node : node.querySelector(frameSelector));
+        if (node.id === "leaderboard-ad-element") prepareLeaderboardFrame(node);
+        else if (node.childElementCount) prepareLeaderboardFrame(node.querySelector(frameSelector));
       }
     }
   });
