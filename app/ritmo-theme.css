@@ -615,13 +615,16 @@ body #SpicyLyricsPage .LyricsContainer {
   color: var(--ritmo-text) !important;
 }
 
+body #SpicyLyricsNPVCard :has(> .CardControl) {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
 body #SpicyLyricsNPVCard .CardControl {
   background: var(--ritmo-tint) !important;
   box-shadow: inset 0 0 0 1px var(--ritmo-line) !important;
-}
-
-body #SpicyLyricsNPVCard .CardControl + .CardControl {
-  margin-inline-start: 6px !important;
+  transform: none !important;
 }
 
 body #SpicyLyricsNPVCard .CardControl:hover {
