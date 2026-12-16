@@ -383,6 +383,22 @@ body .Root__globalNav {
   font: 13px "Inter", "Segoe UI", sans-serif;
 }
 .ritmo-sidebar-host[hidden] { display: none; }
+.ritmo-side-return {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--ritmo-accent) 45%, transparent);
+  border-radius: 999px;
+  background: var(--ritmo-tint);
+  color: var(--ritmo-emphasis);
+  font: 600 11px/1.2 "Inter", "Segoe UI", sans-serif;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .35);
+  cursor: pointer;
+}
+.ritmo-side-return:hover { background: var(--ritmo-hover); }
+.ritmo-side-return[hidden] { display: none; }
 .ritmo-side-panel {
   --rt-line: var(--ritmo-line);
   --rt-text: var(--ritmo-text);

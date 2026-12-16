@@ -461,11 +461,13 @@ function RitmoRustApp() {
       root.querySelector(".ritmo-detail-copy h1")?.focus({ preventScroll: true });
     }
 
+    let sidebarReturn = null;
     function syncSidebarMode() {
       if (!sidebarContainer || !sidebar) return;
       const available = sidebarContainer.clientWidth >= 155;
       const active = available && useRitmoSidebar;
       sidebar.hidden = !active;
+      if (sidebarReturn) sidebarReturn.hidden = !available || active;
       sidebarContainer.classList.toggle("ritmo-sidebar-active", active);
       const toggle = root.querySelector("[data-action='toggle-sidebar']");
       if (toggle) {
@@ -530,7 +532,13 @@ function RitmoRustApp() {
       sidebar = document.createElement("div");
       sidebar.className = "ritmo-sidebar-host";
       sidebar.innerHTML = outputString(wasm.render_sidebar());
-      sidebarContainer.append(sidebar);
+      sidebarReturn = document.createElement("button");
+      sidebarReturn.type = "button";
+      sidebarReturn.className = "ritmo-side-return";
+      sidebarReturn.textContent = "Ver en Ritmo";
+      sidebarReturn.hidden = true;
+      sidebarReturn.addEventListener("click", changeSidebarMode);
+      sidebarContainer.append(sidebar, sidebarReturn);
       sidebar.addEventListener("input", (event) => {
         if (!event.target.matches("[data-ritmo-side-query]")) return;
         sidebarQuery = event.target.value;
@@ -1364,6 +1372,7 @@ function RitmoRustApp() {
       sidebarMountObserver?.disconnect();
       sidebarContainer?.classList.remove("ritmo-sidebar-active");
       sidebar?.remove();
+      sidebarReturn?.remove();
       window.clearInterval(lyricsRefreshTimer);
       document.body.classList.remove("ritmo-active");
       if (root) {
