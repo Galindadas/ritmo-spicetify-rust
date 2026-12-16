@@ -186,10 +186,7 @@ function RitmoRustApp() {
       sourceLyricNodes = entries.map((line) => line.node);
       const lines = entries.map(({ text, active }) => ({ text, active }));
       const normalized = JSON.stringify(lines);
-      if (normalized === lyricSnapshot) {
-        if (lines.length && !lines.some((line) => line.active)) syncUnsyncedLyricsScroll();
-        return;
-      }
+      if (normalized === lyricSnapshot) return;
       lyricSnapshot = normalized;
       const activeLine = lines.find((line) => line.active);
       const rows = lines.map((line, index) =>
@@ -210,24 +207,9 @@ function RitmoRustApp() {
       const viewport = drawer.querySelector("[data-lyrics-content]");
       if (!viewport) return;
       const current = follow && viewport.querySelector('[aria-current="true"]');
-      if (current) {
-        viewport.scrollTop = current.getBoundingClientRect().top - viewport.getBoundingClientRect().top - viewport.clientHeight / 3;
-      } else if (follow && sourceLyricNodes.length) {
-        syncUnsyncedLyricsScroll();
-      } else {
-        viewport.scrollTop = scroll;
-      }
-    }
-
-    function syncUnsyncedLyricsScroll() {
-      const viewport = root?.querySelector("[data-ritmo-lyrics]:not([hidden]) [data-lyrics-content]");
-      if (!viewport || viewport.matches(":hover") || !player) return;
-      const duration = Number(player.getDuration()) || 0;
-      const progress = Number(player.getProgress()) || 0;
-      const maxScroll = viewport.scrollHeight - viewport.clientHeight;
-      if (duration <= 0 || maxScroll <= 0) return;
-      const ratio = Math.min(1, Math.max(0, (progress / duration - 0.08) / 0.84));
-      viewport.scrollTop = Math.round(maxScroll * ratio);
+      viewport.scrollTop = current
+        ? current.getBoundingClientRect().top - viewport.getBoundingClientRect().top - viewport.clientHeight / 3
+        : scroll;
     }
 
     function toggleLyrics() {
