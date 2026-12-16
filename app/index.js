@@ -65,6 +65,7 @@ function RitmoRustApp() {
     const detailTrail = [];
     let lyricMarkup = "";
     let lyricSnapshot = "";
+    let lyricLinesKey = "";
     let sourceLyricNodes = [];
     let lyricsReadyAfter = 0;
     const lrcCache = new Map();
@@ -261,6 +262,27 @@ function RitmoRustApp() {
       const normalized = JSON.stringify(lines);
       if (normalized === lyricSnapshot) return;
       lyricSnapshot = normalized;
+      const nextLinesKey = `${statusLabel}\n` + lines.map((line) => line.text).join("\n");
+      const activeIdx = lines.findIndex((line) => line.active);
+      const viewport = root.querySelector("[data-ritmo-lyrics]:not([hidden]) [data-lyrics-content]");
+      if (viewport && nextLinesKey === lyricLinesKey) {
+        const nodes = viewport.querySelectorAll(".ritmo-lyric-line");
+        if (nodes.length === lines.length) {
+          nodes.forEach((node, idx) => {
+            const active = idx === activeIdx;
+            node.classList.toggle("is-active", active);
+            if (active) node.setAttribute("aria-current", "true");
+            else node.removeAttribute("aria-current");
+          });
+          const current = activeIdx >= 0 ? nodes[activeIdx] : null;
+          if (current) {
+            const targetTop = Math.max(0, current.offsetTop - viewport.clientHeight / 3);
+            viewport.scrollTo({ top: targetTop, behavior: "smooth" });
+          }
+          return;
+        }
+      }
+      lyricLinesKey = nextLinesKey;
       const rows = lines.map((line, index) =>
         callRustString("render_lyric_line", [line.text], index, Number(line.active)),
       ).join("");
@@ -278,9 +300,12 @@ function RitmoRustApp() {
       const viewport = drawer.querySelector("[data-lyrics-content]");
       if (!viewport) return;
       const current = follow && viewport.querySelector('[aria-current="true"]');
-      viewport.scrollTop = current
-        ? current.getBoundingClientRect().top - viewport.getBoundingClientRect().top - viewport.clientHeight / 3
-        : scroll;
+      if (current) {
+        const targetTop = Math.max(0, current.offsetTop - viewport.clientHeight / 3);
+        viewport.scrollTo({ top: targetTop, behavior: "smooth" });
+      } else {
+        viewport.scrollTop = scroll;
+      }
     }
 
     function toggleLyrics() {
@@ -464,6 +489,7 @@ function RitmoRustApp() {
     function handleSongChange() {
       lyricsReadyAfter = Date.now() + 650;
       lyricSnapshot = "__awaiting-new-track__";
+      lyricLinesKey = "";
       sourceLyricNodes = [];
       lyricMarkup = callRustString("render_lyrics_panel", [readState().title || "Letras sincronizadas", "", "Cargando letras de Spicy Lyrics…"]);
       paintLyrics(false);
