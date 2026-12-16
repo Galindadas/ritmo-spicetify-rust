@@ -376,6 +376,20 @@ function RitmoRustApp() {
       return String(text || "").replace(/\s+/g, " ").trim();
     }
 
+    function openCurrentTrack() {
+      const data = player?.data;
+      const item = data && (data.item || data.track || data.current_track);
+      const metadata = item && (item.metadata || item);
+      const albumUri = extractEntityUri(metadata?.album_uri || item?.album || item?.albumOfTrack, "album");
+      const contextUri = extractEntityUri(data?.context?.uri || metadata?.context_uri, "playlist")
+        || extractEntityUri(data?.context?.uri || metadata?.context_uri, "album");
+      const uri = albumUri || contextUri;
+      if (!uri) return;
+      const name = metadata?.album_title || item?.album?.name || "";
+      const image = firstImageUrl([metadata?.image_xlarge_url, metadata?.image_url, item?.album?.images]);
+      openLibraryItem({ uri, name, image, kind: albumUri ? "Album" : "Playlist" }, true);
+    }
+
     function handleSongChange() {
       lyricsReadyAfter = Date.now() + 650;
       lyricSnapshot = "__awaiting-new-track__";
@@ -1242,6 +1256,7 @@ function RitmoRustApp() {
       if (button && player) {
         switch (button.dataset.action) {
           case "open-update": showUpdateModal(); return;
+          case "open-current-track": openCurrentTrack(); return;
           case "toggle-sidebar": changeSidebarMode(); return;
           case "toggle-lyrics": toggleLyrics(); return;
           case "close-theme": closeThemePicker(); return;

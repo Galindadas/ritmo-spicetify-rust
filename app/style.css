@@ -257,9 +257,28 @@ button.ritmo-artist-link:hover { color: var(--rt-mint); text-decoration: underli
   flex: 1 1 96px;
   min-width: 0;
   overflow: hidden;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 650;
+  cursor: pointer;
+}
+.ritmo-transport-title:hover, .ritmo-hero-title-btn:hover { text-decoration: underline; }
+.ritmo-hero-title-btn {
+  max-width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .ritmo-transport-buttons { display: flex; align-items: center; gap: 3px; }
 .ritmo-transport-buttons button {

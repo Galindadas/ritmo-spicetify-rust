@@ -266,7 +266,7 @@ pub extern "C" fn render_theme_picker() -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn render_transport() -> u32 {
     publish("<section class='ritmo-transport' aria-label='Controles de Ritmo'>\
-      <div class='ritmo-transport-title' data-transport-title>Ritmo</div>\
+      <button type='button' class='ritmo-transport-title' data-transport-title data-action='open-current-track'>Ritmo</button>\
       <div class='ritmo-transport-extras'>\
         <button type='button' class='ritmo-update-pill' data-action='open-update' data-ritmo-update hidden>Actualizar</button>\
         <button type='button' class='ritmo-side-switch' data-action='toggle-lyrics' aria-pressed='false'>Letras</button>\
@@ -301,7 +301,7 @@ pub extern "C" fn render(
     let _ = write!(html,
         "<section class='ritmo-page' aria-label='Ritmo'>\
          <section class='ritmo-hero' aria-label='Reproducción actual'><div class='ritmo-hero-art'>{artwork}</div>\
-         <div class='ritmo-hero-copy'><p class='ritmo-now-label'>En reproducción</p><h2>{title}</h2><p class='ritmo-artist'>{artist_markup}</p>\
+         <div class='ritmo-hero-copy'><p class='ritmo-now-label'>En reproducción</p><h2><button type='button' class='ritmo-hero-title-btn' data-action='open-current-track'>{title}</button></h2><p class='ritmo-artist'>{artist_markup}</p>\
          <button class='ritmo-play' data-action='play' aria-label='{play_label}' title='{play_label}'>{play_icon}<span>{play_label}</span></button></div>\
          </section>\
          <section class='ritmo-library'><div class='ritmo-section-top'><h1>Tu música</h1>\
