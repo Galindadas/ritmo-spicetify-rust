@@ -486,6 +486,21 @@ function RitmoRustApp() {
           byline.innerHTML = [...names, escapeHtml(detail.subtitle)].filter(Boolean).join(" · ");
         }
         if (detail.albumType) root.querySelector(".ritmo-detail-copy .ritmo-eyebrow").textContent = detail.albumType;
+        if (detail.mosaic?.length === 4) {
+          const cover = root.querySelector(".ritmo-detail-cover");
+          if (cover) {
+            const mosaic = document.createElement("span");
+            mosaic.className = "ritmo-cover-mosaic";
+            for (const src of detail.mosaic) {
+              const img = document.createElement("img");
+              img.src = src;
+              img.alt = "";
+              img.loading = "lazy";
+              mosaic.append(img);
+            }
+            cover.replaceChildren(mosaic);
+          }
+        }
         const releases = root.querySelector("[data-detail-releases]");
         if (releases && detail.releases?.length) {
           releases.hidden = false;
@@ -925,7 +940,15 @@ function RitmoRustApp() {
       try {
         current.tracks = await fetchEntityTracks(item, current);
         if (!current.image && current.tracks.length) {
-          current.image = current.tracks.find((track) => track.image)?.image || "";
+          const covers = [];
+          for (const track of current.tracks) {
+            if (track.image && !covers.includes(track.image)) {
+              covers.push(track.image);
+              if (covers.length === 4) break;
+            }
+          }
+          current.image = covers[0] || "";
+          current.mosaic = covers.length === 4 ? covers : [];
         }
       } catch (error) {
         if (!alive || detail !== current) return;
