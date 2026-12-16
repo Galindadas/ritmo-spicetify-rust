@@ -63,7 +63,7 @@ irm https://raw.githubusercontent.com/Galindadas/ritmo-spicetify-rust/main/updat
 
 - **`ritmo-startup.js` (required, bundled)**: Registered automatically as a `subfiles_extension` of `ritmo-rust` in `app/manifest.json`. Opens Ritmo on startup, routes collection links into Ritmo, and handles the boot splash screen.
 - **`marketplace` (recommended CustomApp)**: Kept enabled by `install.ps1` alongside `ritmo-rust`.
-- **Spicy Lyrics (optional, required for synced lyrics)**: Installed via Marketplace; Ritmo's **Letras** drawer mirrors its active lines when installed.
+- **Spicy Lyrics (optional, required for synced lyrics)**: Can be installed automatically during `update.ps1` (or via Marketplace); Ritmo's **Letras** drawer mirrors its active lines when installed.
 - **Other optional Marketplace extensions** (used in this setup): `adblockify` (ad blocking) and `Volume Percentage` (volume percentage indicator).
 
 ## Requirements

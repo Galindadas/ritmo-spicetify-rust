@@ -63,6 +63,33 @@ try {
         [IO.File]::WriteAllText($configPath, $ini, [Text.UTF8Encoding]::new($false))
     }
 
+    $installLyrics = Read-Host 'Instalar tambien Spicy Lyrics (letras sincronizadas en Ritmo)? [S/n]'
+    if ([string]::IsNullOrWhiteSpace($installLyrics) -or $installLyrics -match '^(s|si|y|yes)$') {
+        $extDir = Join-Path $env:APPDATA 'spicetify\Extensions'
+        New-Item -ItemType Directory -Path $extDir -Force | Out-Null
+        $lyricsUrl = 'https://raw.githubusercontent.com/Spikerko/spicy-lyrics/main/builds/spicy-lyrics.mjs'
+        $lyricsPath = Join-Path $extDir 'spicy-lyrics.mjs'
+        Write-Host 'Descargando Spicy Lyrics...'
+        Invoke-WebRequest -Uri $lyricsUrl -OutFile $lyricsPath -UseBasicParsing
+        if (Test-Path -LiteralPath $configPath) {
+            $ini = Get-Content -LiteralPath $configPath -Raw
+            $sectionMatch = [regex]::Match($ini, '(?ms)^\[AdditionalOptions\]\s*(.*?)(?=^\[|\z)')
+            if ($sectionMatch.Success) {
+                $section = $sectionMatch.Groups[1].Value
+                $keyMatch = [regex]::Match($section, '(?m)^extensions[ \t]*=[ \t]*(.*)$')
+                $configured = if ($keyMatch.Success) { $keyMatch.Groups[1].Value.Trim() } else { '' }
+                $entries = @($configured -split '\|' | Where-Object { $_ -and $_ -ne 'spicy-lyrics.mjs' }) + 'spicy-lyrics.mjs'
+                if ($keyMatch.Success) {
+                    $section = [regex]::Replace($section, '(?m)^extensions[ \t]*=.*$', "extensions = $($entries -join '|')", 1)
+                } else {
+                    $section = $section.TrimEnd() + "`nextensions = $($entries -join '|')`n"
+                }
+                $ini = $ini.Substring(0, $sectionMatch.Groups[1].Index) + $section + $ini.Substring($sectionMatch.Groups[1].Index + $sectionMatch.Groups[1].Length)
+                [IO.File]::WriteAllText($configPath, $ini, [Text.UTF8Encoding]::new($false))
+            }
+        }
+    }
+
     spicetify apply
     if ($LASTEXITCODE -ne 0) {
         throw "spicetify apply fallo con codigo $LASTEXITCODE"
