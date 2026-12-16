@@ -280,7 +280,7 @@ function RitmoRustApp() {
         } catch (_) {}
       }
       const notes = escapeHtml(availableUpdateNotes || "Mejoras visuales, correcciones y optimizaciones de rendimiento.");
-      const command = "powershell -ExecutionPolicy Bypass -File .\\install.ps1";
+      const command = "irm https://raw.githubusercontent.com/Galindadas/ritmo-spicetify-rust/main/update.ps1 | iex";
       const modal = window.Spicetify?.PopupModal;
       if (!modal?.display) {
         window.open(RITMO_RELEASE_URL, "_blank", "noopener,noreferrer");
@@ -288,15 +288,19 @@ function RitmoRustApp() {
       }
       const box = document.createElement("div");
       box.innerHTML = `<p style="margin:0 0 10px">Versión instalada: <b>v${escapeHtml(RITMO_VERSION)}</b> → Disponible: <b>v${escapeHtml(version)}</b></p>` +
-        `<p style="margin:0 0 14px;opacity:.85;white-space:pre-line">${notes}</p>` +
+        `<p style="margin:0 0 6px;font-weight:700">Novedades</p>` +
+        `<p style="margin:0 0 12px;opacity:.85;white-space:pre-line">${notes}</p>` +
+        `<p style="margin:0 0 6px;font-weight:700">Cómo actualizar (2 pasos)</p>` +
+        `<p style="margin:0 0 8px;opacity:.85">1. Pulsa <b>Copiar comando automático</b>.<br>2. Abre PowerShell (<code>Win + R</code> → <code>powershell</code>) y pégalo.</p>` +
+        `<pre style="margin:0 0 14px;padding:8px 10px;border:1px solid var(--ritmo-line);border-radius:8px;background:var(--ritmo-base);font-size:11px;overflow:auto;user-select:all">${escapeHtml(command)}</pre>` +
         `<div style="display:flex;flex-wrap:wrap;gap:8px">` +
-        `<button type="button" data-copy-update style="padding:8px 14px;border:0;border-radius:999px;background:var(--ritmo-accent);color:var(--ritmo-on-accent);font-weight:700;cursor:pointer">Copiar comando (.\\install.ps1)</button>` +
+        `<button type="button" data-copy-update style="padding:8px 14px;border:0;border-radius:999px;background:var(--ritmo-accent);color:var(--ritmo-on-accent);font-weight:700;cursor:pointer">Copiar comando automático</button>` +
         `<a href="${RITMO_RELEASE_URL}" target="_blank" rel="noopener noreferrer" style="padding:8px 14px;border:1px solid var(--ritmo-line);border-radius:999px;color:var(--ritmo-text);text-decoration:none;font-weight:600">Abrir Release en GitHub</a>` +
         `</div>`;
       box.querySelector("[data-copy-update]")?.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(command);
-          window.Spicetify?.showNotification?.("Comando copiado al portapapeles");
+          window.Spicetify?.showNotification?.("Comando copiado. Pégalo en PowerShell para actualizar.");
         } catch (_) {}
       });
       modal.display({ title: `Actualizar Ritmo a v${version}`, content: box });
