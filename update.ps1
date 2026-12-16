@@ -32,6 +32,37 @@ try {
     Get-ChildItem -LiteralPath $distDir -Exclude 'theme' | Copy-Item -Destination $appDir -Recurse -Force
     Copy-Item -Path (Join-Path $distDir 'theme\*') -Destination $themeDir -Force
 
+    $configPath = Join-Path $env:APPDATA 'spicetify\config-xpui.ini'
+    if (Test-Path -LiteralPath $configPath) {
+        $ini = Get-Content -LiteralPath $configPath -Raw
+        $settingMatch = [regex]::Match($ini, '(?ms)^\[Setting\]\s*(.*?)(?=^\[|\z)')
+        if ($settingMatch.Success) {
+            $setting = $settingMatch.Groups[1].Value
+            foreach ($option in @('current_theme', 'color_scheme')) {
+                if ($setting -match "(?m)^$option[ \t]*=") {
+                    $setting = [regex]::Replace($setting, "(?m)^$option[ \t]*=.*$", "$option = Ritmo", 1)
+                } else {
+                    $setting = $setting.TrimEnd() + "`n$option = Ritmo`n"
+                }
+            }
+            $ini = $ini.Substring(0, $settingMatch.Groups[1].Index) + $setting + $ini.Substring($settingMatch.Groups[1].Index + $settingMatch.Groups[1].Length)
+        }
+        $sectionMatch = [regex]::Match($ini, '(?ms)^\[AdditionalOptions\]\s*(.*?)(?=^\[|\z)')
+        if ($sectionMatch.Success) {
+            $section = $sectionMatch.Groups[1].Value
+            $keyMatch = [regex]::Match($section, '(?m)^custom_apps[ \t]*=[ \t]*(.*)$')
+            $configured = if ($keyMatch.Success) { $keyMatch.Groups[1].Value.Trim() } else { '' }
+            $entries = @($configured -split '\|' | Where-Object { $_ -and $_ -ne 'ritmo-rust' }) + 'ritmo-rust'
+            if ($keyMatch.Success) {
+                $section = [regex]::Replace($section, '(?m)^custom_apps[ \t]*=.*$', "custom_apps = $($entries -join '|')", 1)
+            } else {
+                $section = $section.TrimEnd() + "`ncustom_apps = $($entries -join '|')`n"
+            }
+            $ini = $ini.Substring(0, $sectionMatch.Groups[1].Index) + $section + $ini.Substring($sectionMatch.Groups[1].Index + $sectionMatch.Groups[1].Length)
+        }
+        [IO.File]::WriteAllText($configPath, $ini, [Text.UTF8Encoding]::new($false))
+    }
+
     spicetify apply
     if ($LASTEXITCODE -ne 0) {
         throw "spicetify apply fallo con codigo $LASTEXITCODE"

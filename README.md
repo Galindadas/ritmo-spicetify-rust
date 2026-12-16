@@ -2,9 +2,17 @@
 
 # Ritmo Rust
 
-A Spicetify custom app whose page is rendered by Rust compiled to WebAssembly.
-The small JavaScript entry point is the adapter Spicetify requires for React
-mounting and access to `Spicetify.Player`.
+A Spicetify theme + custom app whose main interface is rendered by Rust compiled to WebAssembly.
+
+## Quick Install (Full Experience — Recommended)
+
+Install or update **both** the Ritmo Theme (10 palettes) and the Rust/WASM Custom App (`ritmo-rust` + startup & auto-updater) in one command on Windows PowerShell — **no Rust, Cargo, or Git required**:
+
+```powershell
+irm https://raw.githubusercontent.com/Galindadas/ritmo-spicetify-rust/main/update.ps1 | iex
+```
+
+> **Note about Spicetify Marketplace:** Installing **Ritmo** from Marketplace → *Themes* only installs the visual theme (`user.css` + `color.ini`). To also get the Rust/WASM home page, custom sidebar, startup screen, and in-app update checker, run the one-line PowerShell installer above (or `.\install.ps1` if you cloned the repo).
 
 ## Screenshots
 
