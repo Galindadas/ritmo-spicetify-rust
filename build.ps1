@@ -23,14 +23,15 @@ if (Test-Path -LiteralPath $dist) {
 }
 New-Item -ItemType Directory -Path $dist | Out-Null
 
+$utf8NoBom = [Text.UTF8Encoding]::new($false)
 $wasmBase64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($rustTarget))
-$template = Get-Content -LiteralPath $templatePath -Raw
+$template = [IO.File]::ReadAllText($templatePath, $utf8NoBom)
 $generated = $template.Replace('__RITMO_WASM_BASE64__', $wasmBase64)
-Set-Content -LiteralPath (Join-Path $dist 'index.js') -Value $generated -Encoding utf8
+[IO.File]::WriteAllText((Join-Path $dist 'index.js'), $generated, $utf8NoBom)
 Copy-Item -LiteralPath $manifestPath -Destination (Join-Path $dist 'manifest.json')
 Copy-Item -LiteralPath $stylePath -Destination (Join-Path $dist 'style.css')
-$startupTemplate = Get-Content -LiteralPath $startupPath -Raw
-Set-Content -LiteralPath (Join-Path $dist 'ritmo-startup.js') -Value $startupTemplate -Encoding utf8
+$startupTemplate = [IO.File]::ReadAllText($startupPath, $utf8NoBom)
+[IO.File]::WriteAllText((Join-Path $dist 'ritmo-startup.js'), $startupTemplate, $utf8NoBom)
 $themeDist = Join-Path $dist 'theme'
 New-Item -ItemType Directory -Path $themeDist | Out-Null
 Copy-Item -LiteralPath $globalThemePath -Destination (Join-Path $themeDist 'user.css')

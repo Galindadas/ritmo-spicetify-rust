@@ -1,4 +1,4 @@
-﻿// Keep Ritmo as Spotify's opening surface and route collection navigation into it.
+// Keep Ritmo as Spotify's opening surface and route collection navigation into it.
 (async function ritmoStartup() {
   const destination = "/ritmo-rust";
   const bootClass = "ritmo-booting";
@@ -104,7 +104,7 @@
       if (typeof history.push === "function") history.push(target);
       else if (typeof history.replace === "function") history.replace(target);
     } catch (error) {
-      console.info("Ritmo: no se pudo abrir la pÃ¡gina automÃ¡ticamente", error);
+      console.info("Ritmo: no se pudo abrir la página automáticamente", error);
     }
     window.setTimeout(() => {
       navigating = false;
@@ -198,7 +198,7 @@
           history[method] = guarded;
         }
       } catch (error) {
-        console.info("Ritmo: no se pudo enganchar a la navegaciÃ³n de Spotify", error);
+        console.info("Ritmo: no se pudo enganchar a la navegación de Spotify", error);
       }
 
       const currentCollection = getCollection(history.location);
@@ -209,4 +209,3 @@
     await new Promise((resolve) => window.setTimeout(resolve, 125));
   }
 })();
-
