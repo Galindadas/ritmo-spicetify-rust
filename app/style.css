@@ -121,8 +121,9 @@
 button.ritmo-entity-link { padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; }
 button.ritmo-entity-link:hover { color: var(--rt-mint); text-decoration: underline; text-underline-offset: 2px; }
 .ritmo-track-album { min-width: 0; overflow: hidden; color: var(--rt-muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.ritmo-artist { display: flex; min-width: 0; gap: 5px; }
-.ritmo-artist-link { max-width: 100%; overflow: hidden; color: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.ritmo-artist { display: flex; align-items: center; min-width: 0; gap: 6px; }
+.ritmo-hero-track { min-width: 0; overflow: hidden; color: var(--ritmo-ink); font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.ritmo-artist-link { min-width: 0; max-width: 100%; overflow: hidden; color: inherit; text-overflow: ellipsis; white-space: nowrap; }
 button.ritmo-artist-link { padding: 0; border: 0; background: transparent; color: var(--ritmo-muted); cursor: pointer; font: inherit; font-size: inherit; }
 button.ritmo-artist-link:hover { color: var(--rt-mint); text-decoration: underline; text-underline-offset: 3px; }
 .ritmo-track-play { width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--rt-mint); opacity: 0; cursor: pointer; }

@@ -77,6 +77,8 @@ function RitmoRustApp() {
     let lyricsRefreshTimer;
     const coverLookups = new Set();
     const coverCache = new Map();
+    const contextMetaLookups = new Set();
+    const contextMetaCache = new Map();
 
     function collectionKey(uri) {
       const m = String(uri || "").match(/spotify:(?:user:[^:]+:)?(playlist|album|artist|show):([a-z0-9]+)/i);
@@ -164,14 +166,20 @@ function RitmoRustApp() {
     }
 
     function htmlFromRust(state) {
-      const artistMarkup = state.artist
+      const artistLink = state.artist
         ? callRustString("render_entity_link", [state.artist, state.artistUri, "artist"])
         : "";
+      const subtitleMarkup = state.playingContext
+        ? callRustString("render_hero_playing_subtitle", [state.title, artistLink])
+        : artistLink;
       const fields = [
-        utf8Pointer(state.title), utf8Pointer(artistMarkup), utf8Pointer(state.cover),
+        utf8Pointer(state.heroTitle || state.title),
+        utf8Pointer(subtitleMarkup),
+        utf8Pointer(state.heroCover || state.cover),
+        utf8Pointer(state.heroLabel || "En reproducción"),
       ];
       try {
-        const [title, artist, cover] = fields;
+        const [title, artist, cover, nowLabel] = fields;
         const pointer = wasm.render(
           title.pointer, title.length,
           artist.pointer, artist.length,
@@ -179,6 +187,7 @@ function RitmoRustApp() {
           state.progress, state.duration, state.playing ? 1 : 0,
           state.liked ? 1 : 0, state.shuffle ? 1 : 0,
           state.repeat, state.volume,
+          nowLabel.pointer, nowLabel.length,
         );
         return outputString(pointer);
       } finally {
@@ -464,18 +473,91 @@ function RitmoRustApp() {
       return String(text || "").replace(/\s+/g, " ").trim();
     }
 
+    async function loadPlayingContextMeta(uri, key) {
+      if (!uri || contextMetaLookups.has(key)) return;
+      const playlistApi = Spicetify.Platform && Spicetify.Platform.PlaylistAPI;
+      if (!playlistApi || typeof playlistApi.getMetadata !== "function") return;
+      contextMetaLookups.add(key);
+      try {
+        const meta = await playlistApi.getMetadata(uri);
+        const name = String(meta && meta.name || "").trim();
+        const image = firstImageUrl([
+          meta && meta.images, meta && meta.coverArt,
+          meta && meta.image, meta && meta.picture, meta && meta.metadata,
+        ]);
+        let mosaic = null;
+        if (!image && typeof playlistApi.getContents === "function") {
+          const contents = await playlistApi.getContents(uri, { offset: 0, limit: 4 });
+          const tracks = Array.isArray(contents) ? contents : contents && (contents.items || contents.contents || contents.data?.items) || [];
+          const images = tracks.map(trackImage).filter(Boolean).slice(0, 4);
+          if (images.length) mosaic = images;
+        }
+        if (name || image || mosaic) {
+          contextMetaCache.set(key, { name, image, mosaic });
+          if (image || mosaic) coverCache.set(key, { image, mosaic });
+          const activeRaw = String(player?.data?.context?.uri || "");
+          if (alive && !detail && collectionKey(activeRaw) === key) paint();
+        }
+      } catch (_) {}
+    }
+
+    function resolvePlayingContext(data, item, metadata) {
+      const rawContextUri = String(data?.context?.uri || metadata?.context_uri || "").trim();
+      if (!rawContextUri) return null;
+      let uri = extractEntityUri(rawContextUri, "playlist");
+      let isLiked = false;
+      if (!uri && /^spotify:(?:user:[^:]+:)?collection(?::tracks)?$/i.test(rawContextUri)) {
+        const likedEntry = libraryEntries.find((entry) => entry.kind === "Liked");
+        uri = likedEntry ? likedEntry.uri : "";
+        isLiked = Boolean(uri);
+      }
+      if (!uri) return null;
+      const key = collectionKey(uri);
+      const saved = libraryEntries.find((entry) => collectionKey(entry.uri) === key);
+      if (saved?.kind === "Liked") isLiked = true;
+      const cachedCover = coverCache.get(key);
+      const cachedMeta = contextMetaCache.get(key);
+      const ctxMeta = data?.context?.metadata || {};
+      const metaName = String(ctxMeta.context_description || ctxMeta.title || ctxMeta.name || "").trim();
+      const metaImage = firstImageUrl([ctxMeta.image_url, ctxMeta.image]);
+      const name = saved?.name || cachedMeta?.name || metaName || (isLiked ? "Canciones que te gustan" : "");
+      const image = saved?.image || cachedCover?.image || cachedMeta?.image || metaImage || "";
+      const mosaic = saved?.mosaic || cachedCover?.mosaic || cachedMeta?.mosaic || null;
+      if ((!name || (!image && !mosaic?.length)) && !isLiked) {
+        loadPlayingContextMeta(uri, key);
+      }
+      return {
+        uri,
+        kind: saved?.kind || "Playlist",
+        label: isLiked ? "En reproducción · Biblioteca" : "Playlist en reproducción",
+        name: name || "Playlist",
+        image,
+        mosaic,
+      };
+    }
+
     function openCurrentTrack() {
       const data = player?.data;
       const item = data && (data.item || data.track || data.current_track);
       const metadata = item && (item.metadata || item);
+      const playingContext = resolvePlayingContext(data, item, metadata);
+      if (playingContext?.uri) {
+        openLibraryItem({
+          uri: playingContext.uri,
+          name: playingContext.name,
+          image: playingContext.image || firstImageUrl([metadata?.image_xlarge_url, metadata?.image_url, item?.album?.images]),
+          mosaic: playingContext.mosaic || undefined,
+          kind: playingContext.kind || "Playlist",
+        }, true);
+        return;
+      }
       const albumUri = extractEntityUri(metadata?.album_uri || item?.album || item?.albumOfTrack, "album");
-      const contextUri = extractEntityUri(data?.context?.uri || metadata?.context_uri, "playlist")
-        || extractEntityUri(data?.context?.uri || metadata?.context_uri, "album");
-      const uri = albumUri || contextUri;
+      const contextUri = extractEntityUri(data?.context?.uri || metadata?.context_uri, "album");
+      const uri = contextUri || albumUri;
       if (!uri) return;
       const name = metadata?.album_title || item?.album?.name || "";
       const image = firstImageUrl([metadata?.image_xlarge_url, metadata?.image_url, item?.album?.images]);
-      openLibraryItem({ uri, name, image, kind: albumUri ? "Album" : "Playlist" }, true);
+      openLibraryItem({ uri, name, image, kind: "Album" }, true);
     }
 
     function handleSongChange() {
@@ -509,9 +591,17 @@ function RitmoRustApp() {
         item && item.albumOfTrack && item.albumOfTrack.coverArt && item.albumOfTrack.coverArt.sources,
       ];
       const title = metadata && (metadata.title || metadata.name) || (item && (item.name || item.title)) || "";
+      const cover = firstImageUrl(coverCandidates);
+      const playingContext = resolvePlayingContext(data, item, metadata);
+      const heroLabel = playingContext ? playingContext.label : "En reproducción";
+      const heroTitle = playingContext ? playingContext.name : String(title);
+      const heroCover = playingContext
+        ? (playingContext.mosaic?.length === 4 ? playingContext.mosaic.join("\n") : (playingContext.image || cover))
+        : cover;
       const duration = Number(data && data.duration || metadata && metadata.duration_ms || item && item.duration_ms || player.getDuration() || 0);
       return {
-        title: String(title), artist: String(artists), artistUri: extractEntityUri(firstArtist, "artist") || extractEntityUri(metadata, "artist"), cover: firstImageUrl(coverCandidates),
+        title: String(title), artist: String(artists), artistUri: extractEntityUri(firstArtist, "artist") || extractEntityUri(metadata, "artist"), cover,
+        heroLabel, heroTitle, heroCover, playingContext,
         progress: Math.max(0, Number(player.getProgress()) || 0),
         duration: Math.max(0, duration), playing: !!player.isPlaying(),
         liked: !!player.getHeart(), shuffle: !!player.getShuffle(),

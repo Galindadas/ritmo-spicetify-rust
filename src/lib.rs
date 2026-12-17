@@ -64,9 +64,7 @@ pub extern "C" fn render_library_item(
     };
     let uri = escape_html(&read_utf8(uri_pointer, uri_length));
     let cover = read_utf8(cover_pointer, cover_length);
-    let art = if cover.starts_with("https://") || cover.starts_with("http://") {
-        format!("<img src='{}' alt='' loading='lazy'>", escape_html(&cover))
-    } else { "<span aria-hidden='true'>♫</span>".to_owned() };
+    let art = render_cover_markup(&cover, "<span aria-hidden='true'>♫</span>");
     let mut html = String::with_capacity(640);
     let _ = write!(html,
         "<button class='ritmo-card' data-uri='{uri}' data-kind='{subtitle}' data-filter-text='{title} {subtitle}' title='{title}'>\
@@ -193,9 +191,7 @@ pub extern "C" fn render_detail(
     };
     let items_lower = items.to_lowercase();
     let cover = read_utf8(cover_pointer, cover_length);
-    let art = if cover.starts_with("https://") || cover.starts_with("http://") {
-        format!("<img src='{}' alt='' loading='lazy'>", escape_html(&cover))
-    } else { "<span aria-hidden='true'>♫</span>".to_owned() };
+    let art = render_cover_markup(&cover, "<span aria-hidden='true'>♫</span>");
     let mut html = String::with_capacity(4096);
     let _ = write!(html,
         "<section class='ritmo-detail' data-collection-kind='{kind}'><button class='ritmo-back' data-action='back'>‹ <span>Tu música</span></button>\
@@ -333,6 +329,47 @@ pub extern "C" fn render_transport() -> u32 {
     </section>".to_owned())
 }
 
+fn render_cover_markup(cover: &str, fallback: &str) -> String {
+    let urls: Vec<&str> = cover
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.starts_with("https://") || line.starts_with("http://"))
+        .take(4)
+        .collect();
+    if urls.len() >= 4 {
+        let mut html = String::from("<span class='ritmo-cover-mosaic' aria-hidden='true'>");
+        for url in urls {
+            let _ = write!(html, "<img src='{}' alt='' loading='lazy'>", escape_html(url));
+        }
+        html.push_str("</span>");
+        return html;
+    }
+    if let Some(first) = urls.first() {
+        return format!("<img src='{}' alt='' loading='lazy'>", escape_html(first));
+    }
+    fallback.to_owned()
+}
+
+fn render_hero_playing_subtitle_str(track: &str, artist_markup: &str) -> String {
+    let clean_track = track.trim();
+    if clean_track.is_empty() { return artist_markup.to_owned(); }
+    let escaped_track = escape_html(clean_track);
+    if artist_markup.trim().is_empty() {
+        return format!("<span class='ritmo-hero-track'>Sonando: {escaped_track}</span>");
+    }
+    format!("<span class='ritmo-hero-track'>Sonando: {escaped_track}</span><span aria-hidden='true'>·</span>{artist_markup}")
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_hero_playing_subtitle(
+    track_pointer: u32, track_length: u32,
+    artist_markup_pointer: u32, artist_markup_length: u32,
+) -> u32 {
+    let track = read_utf8(track_pointer, track_length);
+    let artist_markup = read_utf8(artist_markup_pointer, artist_markup_length);
+    publish(render_hero_playing_subtitle_str(&track, &artist_markup))
+}
+
 /// Render only Ritmo's central page. Spotify supplies the surrounding shell,
 /// library, lyrics panel, and playback bar.
 #[unsafe(no_mangle)]
@@ -341,14 +378,15 @@ pub extern "C" fn render(
     cover_pointer: u32, cover_length: u32,
     _progress_ms: u32, _duration_ms: u32, is_playing: u32, is_liked: u32,
     _shuffle: u32, _repeat_mode: u32, _volume: u32,
+    now_label_pointer: u32, now_label_length: u32,
 ) -> u32 {
     let raw_title = read_utf8(title_pointer, title_length);
     let title = escape_html(if raw_title.trim().is_empty() { "Elige algo para escuchar" } else { &raw_title });
     let artist_markup = read_utf8(artist_markup_pointer, artist_markup_length);
     let cover = read_utf8(cover_pointer, cover_length);
-    let artwork = if cover.starts_with("https://") || cover.starts_with("http://") {
-        format!("<img src='{}' alt='' loading='lazy'>", escape_html(&cover))
-    } else { "<span class='ritmo-hero-note' aria-hidden='true'>♫</span>".to_owned() };
+    let artwork = render_cover_markup(&cover, "<span class='ritmo-hero-note' aria-hidden='true'>♫</span>");
+    let raw_label = read_utf8(now_label_pointer, now_label_length);
+    let now_label = escape_html(if raw_label.trim().is_empty() { "En reproducción" } else { raw_label.trim() });
     let play_icon = if is_playing == 1 { "Ⅱ" } else { "▶" };
     let play_label = if is_playing == 1 { "Pausar" } else { "Reproducir" };
     let liked_pressed = if is_liked == 1 { "true" } else { "false" };
@@ -362,7 +400,7 @@ pub extern "C" fn render(
     let _ = write!(html,
         "<section class='ritmo-page' aria-label='Ritmo'>\
          <section class='ritmo-hero' aria-label='Reproducción actual'><div class='ritmo-hero-art'>{artwork}</div>\
-         <div class='ritmo-hero-copy'><p class='ritmo-now-label'>En reproducción</p><h2><button type='button' class='ritmo-hero-title-btn' data-action='open-current-track'>{title}</button></h2><p class='ritmo-artist'>{artist_markup}</p>\
+         <div class='ritmo-hero-copy'><p class='ritmo-now-label'>{now_label}</p><h2><button type='button' class='ritmo-hero-title-btn' data-action='open-current-track'>{title}</button></h2><p class='ritmo-artist'>{artist_markup}</p>\
          <div class='ritmo-hero-actions'><button class='ritmo-play' data-action='play' aria-label='{play_label}' title='{play_label}'>{play_icon}<span>{play_label}</span></button>\
          <button type='button' class='ritmo-like' data-action='toggle-like' aria-pressed='{liked_pressed}' aria-label='{liked_label}' title='{liked_label}'>{liked_icon}</button></div></div>\
          </section>\
@@ -935,5 +973,24 @@ mod tests {
         assert_eq!(selection_toggle_str("2", "2", "4", "1,2,3,4", false, true), "2,3,4\n2");
         assert_eq!(selection_select_all_str("2", "1,2,3"), "2,1,3");
         assert_eq!(selection_select_all_str("1,2,3", "1,2,3"), "");
+    }
+
+    #[test]
+    fn renders_cover_mosaic_and_playlist_subtitle() {
+        let mosaic = render_cover_markup(
+            "https://i.scdn.co/a\nhttps://i.scdn.co/b\nhttps://i.scdn.co/c\nhttps://i.scdn.co/d",
+            "♫",
+        );
+        assert!(mosaic.starts_with("<span class='ritmo-cover-mosaic'"));
+        assert!(mosaic.contains("https://i.scdn.co/d"));
+        assert_eq!(
+            render_cover_markup("https://i.scdn.co/a", "♫"),
+            "<img src='https://i.scdn.co/a' alt='' loading='lazy'>"
+        );
+        assert_eq!(render_cover_markup("javascript:bad", "♫"), "♫");
+        assert_eq!(
+            render_hero_playing_subtitle_str("Gata Linda", "<button>Xiyo</button>"),
+            "<span class='ritmo-hero-track'>Sonando: Gata Linda</span><span aria-hidden='true'>·</span><button>Xiyo</button>"
+        );
     }
 }
