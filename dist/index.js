@@ -1385,10 +1385,15 @@ function RitmoRustApp() {
       }
       let saved = libraryEntries.some((item) => sameCollectionUri(item.uri, uri));
       applySaveButtonState(btn, saved);
-      const contains = window.Spicetify?.Platform?.LibraryAPI?.contains;
-      if (typeof contains === "function") {
+      const isPlaylist = /:playlist:/i.test(uri);
+      const rootlistContains = isPlaylist && window.Spicetify?.Platform?.RootlistAPI?.contains;
+      const libraryContains = !isPlaylist && window.Spicetify?.Platform?.LibraryAPI?.contains;
+      const checker = rootlistContains || libraryContains;
+      if (typeof checker === "function") {
         try {
-          const result = await contains(uri);
+          const result = await (isPlaylist
+            ? window.Spicetify.Platform.RootlistAPI.contains([uri])
+            : window.Spicetify.Platform.LibraryAPI.contains(uri));
           const apiSaved = Array.isArray(result) ? Boolean(result[0]) : Boolean(result);
           if (alive && detail?.uri === uri && apiSaved !== saved) {
             applySaveButtonState(btn, apiSaved);
@@ -1419,18 +1424,20 @@ function RitmoRustApp() {
       const isPlaylist = /:playlist:/i.test(uri);
       try {
         if (saved) {
-          if (typeof library?.remove === "function") await library.remove({ uris: [uri] }).catch(() => {});
           if (isPlaylist && typeof rootlist?.remove === "function") {
-            await rootlist.remove([{ uri }]).catch(() => rootlist.remove([uri]).catch(() => {}));
+            await rootlist.remove([{ uri }]);
+          } else if (typeof library?.remove === "function") {
+            await library.remove({ uris: [uri] });
           }
           libraryEntries = libraryEntries.filter((item) => !sameCollectionUri(item.uri, uri));
           renderSidebarItems();
           applySaveButtonState(btn, false);
           window.Spicetify?.showNotification?.("Quitado de Tu biblioteca");
         } else {
-          if (typeof library?.add === "function") await library.add({ uris: [uri] }).catch(() => {});
           if (isPlaylist && typeof rootlist?.add === "function") {
-            await rootlist.add([uri]).catch(() => {});
+            await rootlist.add([uri], { after: "end" });
+          } else if (typeof library?.add === "function") {
+            await library.add({ uris: [uri] });
           }
           if (!libraryEntries.some((item) => sameCollectionUri(item.uri, uri))) {
             const entry = {
@@ -1446,7 +1453,7 @@ function RitmoRustApp() {
           applySaveButtonState(btn, true);
           window.Spicetify?.showNotification?.("Añadido a Tu biblioteca");
         }
-        window.setTimeout(refreshLibrary, 450);
+        window.setTimeout(refreshLibrary, 700);
       } catch (error) {
         console.info("Ritmo: no se pudo actualizar Tu biblioteca", error);
       }
