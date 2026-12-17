@@ -75,21 +75,47 @@ pub extern "C" fn render_library_item(
     publish(html)
 }
 
+fn render_entity_link_html(name: &str, uri: &str, kind: &str) -> String {
+    let name = escape_html(name);
+    let uri = escape_html(uri);
+    if matches!(kind, "artist" | "album") && uri.starts_with(&format!("spotify:{kind}:")) {
+        format!("<button class='ritmo-entity-link ritmo-{kind}-link' data-open-{kind}='{uri}' aria-label='Abrir {kind} {name}'>{name}</button>")
+    } else {
+        format!("<span class='ritmo-entity-link'>{name}</span>")
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn render_entity_link(
     name_pointer: u32, name_length: u32, uri_pointer: u32, uri_length: u32,
     kind_pointer: u32, kind_length: u32,
 ) -> u32 {
-    let name = escape_html(&read_utf8(name_pointer, name_length));
-    let uri = escape_html(&read_utf8(uri_pointer, uri_length));
+    let name = read_utf8(name_pointer, name_length);
+    let uri = read_utf8(uri_pointer, uri_length);
     let kind = read_utf8(kind_pointer, kind_length);
-    let mut html = String::with_capacity(name.len() + uri.len() + 160);
-    if matches!(kind.as_str(), "artist" | "album") && uri.starts_with(&format!("spotify:{kind}:")) {
-        let _ = write!(html, "<button class='ritmo-entity-link ritmo-{kind}-link' data-open-{kind}='{uri}' aria-label='Abrir {kind} {name}'>{name}</button>");
-    } else {
-        let _ = write!(html, "<span class='ritmo-entity-link'>{name}</span>");
-    }
-    publish(html)
+    publish(render_entity_link_html(&name, &uri, &kind))
+}
+
+fn append_track_item_html(
+    out: &mut String,
+    title: &str, artist_markup: &str, album_markup: &str,
+    uri: &str, cover: &str, index: u32, duration_ms: u32,
+) {
+    let title = escape_html(title);
+    let uri = escape_html(uri);
+    let seconds = duration_ms / 1000;
+    let duration = if duration_ms > 0 {
+        format!("{}:{:02}", seconds / 60, seconds % 60)
+    } else { String::new() };
+    let art = if cover.starts_with("https://") || cover.starts_with("http://") {
+        format!("<img src='{}' alt='' loading='lazy'>", escape_html(cover))
+    } else { "<span aria-hidden='true'>♫</span>".to_owned() };
+    let _ = write!(out,
+        "<article class='ritmo-track' data-track-row data-track-uri='{uri}'>\
+         <button type='button' class='ritmo-track-index' data-track-select='{index}' aria-label='Seleccionar {title}' aria-pressed='false'>{index}</button>\
+         <button class='ritmo-track-art' data-play-track='{uri}' aria-label='Reproducir {title}'>{art}</button>\
+         <span class='ritmo-track-copy'><button class='ritmo-track-title' data-play-track='{uri}'>{title}</button><small>{artist_markup}</small></span><span class='ritmo-track-album'>{album_markup}</span>\
+         <span class='ritmo-track-duration'>{duration}</span><button class='ritmo-track-play' data-play-track='{uri}' aria-label='Reproducir {title}'>▶</button></article>");
 }
 
 #[unsafe(no_mangle)]
@@ -98,26 +124,46 @@ pub extern "C" fn render_track_item(
     album_markup_pointer: u32, album_markup_length: u32, uri_pointer: u32, uri_length: u32,
     cover_pointer: u32, cover_length: u32, index: u32, duration_ms: u32,
 ) -> u32 {
-    let title = escape_html(&read_utf8(title_pointer, title_length));
+    let title = read_utf8(title_pointer, title_length);
     let artist_markup = read_utf8(artist_markup_pointer, artist_markup_length);
     let album_markup = read_utf8(album_markup_pointer, album_markup_length);
-    let uri = escape_html(&read_utf8(uri_pointer, uri_length));
+    let uri = read_utf8(uri_pointer, uri_length);
     let cover = read_utf8(cover_pointer, cover_length);
-    let seconds = duration_ms / 1000;
-    let duration = if duration_ms > 0 {
-        format!("{}:{:02}", seconds / 60, seconds % 60)
-    } else { String::new() };
-    let art = if cover.starts_with("https://") || cover.starts_with("http://") {
-        format!("<img src='{}' alt='' loading='lazy'>", escape_html(&cover))
-    } else { "<span aria-hidden='true'>♫</span>".to_owned() };
     let mut html = String::with_capacity(560);
-    let _ = write!(html,
-        "<article class='ritmo-track' data-track-row data-track-uri='{uri}'>\
-         <button type='button' class='ritmo-track-index' data-track-select='{index}' aria-label='Seleccionar {title}' aria-pressed='false'>{index}</button>\
-         <button class='ritmo-track-art' data-play-track='{uri}' aria-label='Reproducir {title}'>{art}</button>\
-         <span class='ritmo-track-copy'><button class='ritmo-track-title' data-play-track='{uri}'>{title}</button><small>{artist_markup}</small></span><span class='ritmo-track-album'>{album_markup}</span>\
-         <span class='ritmo-track-duration'>{duration}</span><button class='ritmo-track-play' data-play-track='{uri}' aria-label='Reproducir {title}'>▶</button></article>");
+    append_track_item_html(&mut html, &title, &artist_markup, &album_markup, &uri, &cover, index, duration_ms);
     publish(html)
+}
+
+fn render_tracks_batch_str(raw: &str) -> String {
+    let mut html = String::with_capacity(raw.len() * 4);
+    for line in raw.lines() {
+        if line.is_empty() { continue; }
+        let mut cols = line.splitn(8, '\t');
+        let position: u32 = cols.next().and_then(|s| s.parse().ok()).unwrap_or(0);
+        let duration_ms: u32 = cols.next().and_then(|s| s.parse().ok()).unwrap_or(0);
+        let uri = cols.next().unwrap_or("");
+        let cover = cols.next().unwrap_or("");
+        let title = cols.next().unwrap_or("");
+        let album_name = cols.next().unwrap_or("");
+        let album_uri = cols.next().unwrap_or("");
+        let artists_raw = cols.next().unwrap_or("");
+
+        let mut artist_markup = String::new();
+        for (idx, pair) in artists_raw.split('\x1f').enumerate() {
+            if idx > 0 { artist_markup.push_str(", "); }
+            let (a_name, a_uri) = pair.split_once('\x1e').unwrap_or((pair, ""));
+            artist_markup.push_str(&render_entity_link_html(a_name, a_uri, "artist"));
+        }
+        let album_markup = render_entity_link_html(album_name, album_uri, "album");
+        append_track_item_html(&mut html, title, &artist_markup, &album_markup, uri, cover, position, duration_ms);
+    }
+    html
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn render_tracks_batch(records_pointer: u32, records_length: u32) -> u32 {
+    let raw = read_utf8(records_pointer, records_length);
+    publish(render_tracks_batch_str(&raw))
 }
 
 #[unsafe(no_mangle)]
@@ -683,6 +729,128 @@ pub extern "C" fn format_select_all_label(has_query: u32, all_selected: u32) -> 
     publish(text.to_owned())
 }
 
+fn split_spotify_uri(raw: &str) -> Option<(String, String)> {
+    let trimmed = raw.trim();
+    let lower = trimmed.to_ascii_lowercase();
+    if !lower.starts_with("spotify:") {
+        return None;
+    }
+    let parts: Vec<&str> = trimmed.split(':').collect();
+    let (kind, id) = match parts.as_slice() {
+        [_, kind, id] => (*kind, *id),
+        [_, user, _, kind, id] if user.eq_ignore_ascii_case("user") => (*kind, *id),
+        _ => return None,
+    };
+    let kind_lower = kind.to_ascii_lowercase();
+    if matches!(kind_lower.as_str(), "playlist" | "album" | "artist" | "show" | "track")
+        && !id.is_empty()
+        && id.chars().all(|c| c.is_ascii_alphanumeric())
+    {
+        Some((kind_lower, id.to_owned()))
+    } else {
+        None
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn uri_to_web_url(uri_pointer: u32, uri_length: u32) -> u32 {
+    let raw = read_utf8(uri_pointer, uri_length);
+    match split_spotify_uri(&raw) {
+        Some((kind, id)) => publish(format!("https://open.spotify.com/{kind}/{id}")),
+        None => publish(String::new()),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn uri_to_native_path(uri_pointer: u32, uri_length: u32) -> u32 {
+    let raw = read_utf8(uri_pointer, uri_length);
+    match split_spotify_uri(&raw) {
+        Some((kind, id)) if matches!(kind.as_str(), "playlist" | "album" | "artist" | "show") => {
+            publish(format!("/{kind}/{id}"))
+        }
+        _ => publish(String::new()),
+    }
+}
+
+fn selection_toggle_str(
+    selected_csv: &str, anchor: &str, position: &str, visible_csv: &str, toggle: bool, shift: bool,
+) -> String {
+    let visible: Vec<&str> = visible_csv.split(',').filter(|s| !s.is_empty()).collect();
+    let mut selected: Vec<String> = selected_csv
+        .split(',')
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .collect();
+    let mut next_anchor = anchor.to_owned();
+    if shift {
+        if let (Some(a_idx), Some(p_idx)) = (
+            visible.iter().position(|&v| v == anchor),
+            visible.iter().position(|&v| v == position),
+        ) {
+            let (start, end) = if a_idx <= p_idx { (a_idx, p_idx) } else { (p_idx, a_idx) };
+            selected = visible[start..=end].iter().map(|s| (*s).to_owned()).collect();
+            return format!("{}\n{}", selected.join(","), next_anchor);
+        }
+    }
+    if toggle {
+        if let Some(pos) = selected.iter().position(|s| s == position) {
+            selected.remove(pos);
+        } else {
+            selected.push(position.to_owned());
+        }
+    } else {
+        selected.clear();
+        selected.push(position.to_owned());
+    }
+    next_anchor = position.to_owned();
+    format!("{}\n{}", selected.join(","), next_anchor)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn selection_toggle(
+    selected_pointer: u32, selected_length: u32,
+    anchor_pointer: u32, anchor_length: u32,
+    position_pointer: u32, position_length: u32,
+    visible_pointer: u32, visible_length: u32,
+    toggle: u32, shift: u32,
+) -> u32 {
+    let selected = read_utf8(selected_pointer, selected_length);
+    let anchor = read_utf8(anchor_pointer, anchor_length);
+    let position = read_utf8(position_pointer, position_length);
+    let visible = read_utf8(visible_pointer, visible_length);
+    publish(selection_toggle_str(&selected, &anchor, &position, &visible, toggle == 1, shift == 1))
+}
+
+fn selection_select_all_str(selected_csv: &str, visible_csv: &str) -> String {
+    let visible: Vec<&str> = visible_csv.split(',').filter(|s| !s.is_empty()).collect();
+    let mut selected: Vec<String> = selected_csv
+        .split(',')
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .collect();
+    let all_selected = !visible.is_empty() && visible.iter().all(|v| selected.iter().any(|s| s == v));
+    if all_selected {
+        selected.retain(|s| !visible.iter().any(|v| v == s));
+    } else {
+        for v in visible {
+            if !selected.iter().any(|s| s == v) {
+                selected.push(v.to_owned());
+            }
+        }
+    }
+    selected.join(",")
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn selection_select_all(
+    selected_pointer: u32, selected_length: u32,
+    visible_pointer: u32, visible_length: u32,
+) -> u32 {
+    let selected = read_utf8(selected_pointer, selected_length);
+    let visible = read_utf8(visible_pointer, visible_length);
+    publish(selection_select_all_str(&selected, &visible))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -744,5 +912,28 @@ mod tests {
         assert_eq!(collection_category_str("Episodes"), "show");
         assert_eq!(collection_category_str("Album"), "album");
         assert_eq!(format_time_str(125_000), "02:05");
+    }
+
+    #[test]
+    fn renders_tracks_batch_in_single_pass() {
+        let row = "1\t158000\tspotify:track:abc\thttps://i.scdn.co/image/1\tGata Linda\tGata Linda\tspotify:album:alb1\tXiyo\x1espotify:artist:a1\x1fFernandezz\x1espotify:artist:a2";
+        let html = render_tracks_batch_str(row);
+        assert!(html.contains("data-track-select='1'"));
+        assert!(html.contains("data-open-artist='spotify:artist:a1'"));
+        assert!(html.contains("data-open-artist='spotify:artist:a2'"));
+        assert!(html.contains("data-open-album='spotify:album:alb1'"));
+        assert!(html.contains("2:38"));
+    }
+
+    #[test]
+    fn converts_uris_and_applies_selection_ranges() {
+        assert_eq!(
+            split_spotify_uri("spotify:user:d1ego:playlist:37i9dQZF1DXcBWIGoYBM5M"),
+            Some(("playlist".to_owned(), "37i9dQZF1DXcBWIGoYBM5M".to_owned()))
+        );
+        assert_eq!(selection_toggle_str("", "", "2", "1,2,3,4", false, false), "2\n2");
+        assert_eq!(selection_toggle_str("2", "2", "4", "1,2,3,4", false, true), "2,3,4\n2");
+        assert_eq!(selection_select_all_str("2", "1,2,3"), "2,1,3");
+        assert_eq!(selection_select_all_str("1,2,3", "1,2,3"), "");
     }
 }

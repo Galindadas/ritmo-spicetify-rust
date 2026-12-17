@@ -122,19 +122,15 @@ function RitmoRustApp() {
     }
 
     function renderTrackRows(rows) {
-      return rows.map(({ track, position }) => {
-        const artistMarkup = (track.artistLinks?.length ? track.artistLinks : [{ name: track.artist, uri: "" }])
-          .map((artist) => callRustString("render_entity_link", [artist.name, artist.uri, "artist"]))
-          .join(", ");
-        const albumMarkup = callRustString("render_entity_link", [track.album, track.albumUri, "album"]);
-        const fields = [track.name, artistMarkup, albumMarkup, track.uri, track.image].map(utf8Pointer);
-        try {
-          const args = fields.flatMap((field) => [field.pointer, field.length]);
-          return outputString(wasm.render_track_item(...args, position, track.durationMs));
-        } finally {
-          for (const field of fields) wasm.dealloc(field.pointer, field.length);
-        }
-      }).join("");
+      if (!rows.length) return "";
+      const clean = (v) => String(v || "").replace(/[\t\r\n\x1e\x1f]+/g, " ");
+      const records = rows.map(({ track, position }) => {
+        const artists = (track.artistLinks?.length ? track.artistLinks : [{ name: track.artist, uri: "" }])
+          .map((artist) => `${clean(artist.name)}\x1e${clean(artist.uri)}`)
+          .join("\x1f");
+        return `${position}\t${Number(track.durationMs) || 0}\t${clean(track.uri)}\t${clean(track.image)}\t${clean(track.name)}\t${clean(track.album)}\t${clean(track.albumUri)}\t${artists}`;
+      }).join("\n");
+      return callRustString("render_tracks_batch", [records]);
     }
 
     function renderDetail() {
@@ -815,20 +811,17 @@ function RitmoRustApp() {
     }
 
     function selectTrack(position, event, toggle = false) {
-      const positions = matchingTrackRows.map(({ position }) => String(position));
-      const anchor = positions.indexOf(selectionAnchor);
-      const index = positions.indexOf(position);
-      if (event.shiftKey && anchor >= 0 && index >= 0) {
-        selectedTracks = new Set(positions.slice(Math.min(anchor, index), Math.max(anchor, index) + 1));
-      } else {
-        if (toggle || event.ctrlKey || event.metaKey) {
-          if (selectedTracks.has(position)) selectedTracks.delete(position);
-          else selectedTracks.add(position);
-        } else {
-          selectedTracks = new Set([position]);
-        }
-        selectionAnchor = position;
-      }
+      const positions = matchingTrackRows.map(({ position }) => String(position)).join(",");
+      const current = [...selectedTracks].join(",");
+      const result = callRustString(
+        "selection_toggle",
+        [current, selectionAnchor, position, positions],
+        Number(Boolean(toggle || event.ctrlKey || event.metaKey)),
+        Number(Boolean(event.shiftKey)),
+      );
+      const [nextSelected = "", nextAnchor = ""] = result.split("\n");
+      selectedTracks = new Set(nextSelected.split(",").filter(Boolean));
+      selectionAnchor = nextAnchor;
       syncSelection();
     }
 
@@ -1403,9 +1396,8 @@ function RitmoRustApp() {
     }
 
     async function copyDetailLink() {
-      const match = String(detail?.uri || "").match(/^spotify:(?:user:[^:]+:)?(playlist|album|artist|show|track):([a-z0-9]+)$/i);
-      if (!match) return;
-      const url = `https://open.spotify.com/${match[1].toLowerCase()}/${match[2]}`;
+      const url = detail?.uri ? callRustString("uri_to_web_url", [detail.uri]) : "";
+      if (!url) return;
       try {
         await navigator.clipboard.writeText(url);
         window.Spicetify?.showNotification?.("Enlace copiado al portapapeles");
@@ -1547,18 +1539,15 @@ function RitmoRustApp() {
             return;
           case "open-native":
             if (detail?.uri) {
-              const match = /^spotify:(playlist|album|artist|show):([a-z0-9]+)$/i.exec(detail.uri);
-              if (match) Spicetify.Platform?.History?.push(`/${match[1].toLowerCase()}/${match[2]}`);
+              const path = callRustString("uri_to_native_path", [detail.uri]);
+              if (path) Spicetify.Platform?.History?.push(path);
             }
             return;
           case "select-all":
             if (detail) {
-              const positions = matchingTrackRows.map(({ position }) => String(position));
-              const allSelected = positions.every((position) => selectedTracks.has(position));
-              for (const position of positions) {
-                if (allSelected) selectedTracks.delete(position);
-                else selectedTracks.add(position);
-              }
+              const positions = matchingTrackRows.map(({ position }) => String(position)).join(",");
+              const next = callRustString("selection_select_all", [[...selectedTracks].join(","), positions]);
+              selectedTracks = new Set(next.split(",").filter(Boolean));
               syncSelection();
             }
             return;
