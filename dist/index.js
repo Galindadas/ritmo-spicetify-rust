@@ -1360,16 +1360,45 @@ function RitmoRustApp() {
       if (Date.now() - lastLibraryRefresh > 3500) refreshLibrary();
     }
 
-    function syncSaveCollectionButton() {
+    function sameCollectionUri(a, b) {
+      if (!a || !b) return false;
+      if (a === b) return true;
+      const ma = String(a).match(/spotify:(?:user:[^:]+:)?(playlist|album|artist|show):([a-z0-9]+)/i);
+      const mb = String(b).match(/spotify:(?:user:[^:]+:)?(playlist|album|artist|show):([a-z0-9]+)/i);
+      return Boolean(ma && mb && ma[1].toLowerCase() === mb[1].toLowerCase() && ma[2] === mb[2]);
+    }
+
+    function applySaveButtonState(btn, saved) {
+      if (!btn) return;
+      btn.innerHTML = saved ? "✓ <span>Quitar de biblioteca</span>" : "♡ <span>Guardar en biblioteca</span>";
+      btn.setAttribute("aria-pressed", String(Boolean(saved)));
+      btn.title = saved ? "Quitar de Tu biblioteca" : "Guardar en Tu biblioteca";
+    }
+
+    async function syncSaveCollectionButton(overrideSaved) {
       const btn = root?.querySelector("[data-save-collection]");
-      if (!btn || !detail?.uri) return;
-      const saved = libraryEntries.some((item) => item.uri === detail.uri);
-      btn.innerHTML = saved ? "✓ <span>En tu biblioteca</span>" : "♡ <span>Guardar en biblioteca</span>";
-      btn.setAttribute("aria-pressed", String(saved));
+      const uri = detail?.uri;
+      if (!btn || !uri) return;
+      if (typeof overrideSaved === "boolean") {
+        applySaveButtonState(btn, overrideSaved);
+        return;
+      }
+      let saved = libraryEntries.some((item) => sameCollectionUri(item.uri, uri));
+      applySaveButtonState(btn, saved);
+      const contains = window.Spicetify?.Platform?.LibraryAPI?.contains;
+      if (typeof contains === "function") {
+        try {
+          const result = await contains(uri);
+          const apiSaved = Array.isArray(result) ? Boolean(result[0]) : Boolean(result);
+          if (alive && detail?.uri === uri && apiSaved !== saved) {
+            applySaveButtonState(btn, apiSaved);
+          }
+        } catch (_) {}
+      }
     }
 
     async function copyDetailLink() {
-      const match = String(detail?.uri || "").match(/^spotify:(playlist|album|artist|show|track):([a-z0-9]+)$/i);
+      const match = String(detail?.uri || "").match(/^spotify:(?:user:[^:]+:)?(playlist|album|artist|show|track):([a-z0-9]+)$/i);
       if (!match) return;
       const url = `https://open.spotify.com/${match[1].toLowerCase()}/${match[2]}`;
       try {
@@ -1379,22 +1408,45 @@ function RitmoRustApp() {
     }
 
     async function toggleSaveCollection() {
-      const uri = detail?.uri;
+      const current = detail;
+      const uri = current?.uri;
       if (!uri) return;
-      const saved = libraryEntries.some((item) => item.uri === uri);
+      const btn = root?.querySelector("[data-save-collection]");
+      const saved = btn?.getAttribute("aria-pressed") === "true"
+        || libraryEntries.some((item) => sameCollectionUri(item.uri, uri));
       const library = window.Spicetify?.Platform?.LibraryAPI;
       const rootlist = window.Spicetify?.Platform?.RootlistAPI;
+      const isPlaylist = /:playlist:/i.test(uri);
       try {
         if (saved) {
-          if (typeof library?.remove === "function") await library.remove({ uris: [uri] });
-          else if (/^spotify:playlist:/i.test(uri) && typeof rootlist?.remove === "function") await rootlist.remove([uri]);
+          if (typeof library?.remove === "function") await library.remove({ uris: [uri] }).catch(() => {});
+          if (isPlaylist && typeof rootlist?.remove === "function") {
+            await rootlist.remove([{ uri }]).catch(() => rootlist.remove([uri]).catch(() => {}));
+          }
+          libraryEntries = libraryEntries.filter((item) => !sameCollectionUri(item.uri, uri));
+          renderSidebarItems();
+          applySaveButtonState(btn, false);
           window.Spicetify?.showNotification?.("Quitado de Tu biblioteca");
         } else {
-          if (typeof library?.add === "function") await library.add({ uris: [uri] });
-          else if (/^spotify:playlist:/i.test(uri) && typeof rootlist?.add === "function") await rootlist.add([uri]);
+          if (typeof library?.add === "function") await library.add({ uris: [uri] }).catch(() => {});
+          if (isPlaylist && typeof rootlist?.add === "function") {
+            await rootlist.add([uri]).catch(() => {});
+          }
+          if (!libraryEntries.some((item) => sameCollectionUri(item.uri, uri))) {
+            const entry = {
+              uri,
+              name: current.name || "Playlist",
+              kind: current.kindLabel || "Playlist",
+              image: current.image || "",
+              mosaic: current.mosaic,
+            };
+            libraryEntries = [...savedCollections, entry, ...libraryEntries.filter((item) => item.kind !== "Liked" && item.kind !== "Episodes")];
+          }
+          renderSidebarItems();
+          applySaveButtonState(btn, true);
           window.Spicetify?.showNotification?.("Añadido a Tu biblioteca");
         }
-        await refreshLibrary();
+        window.setTimeout(refreshLibrary, 450);
       } catch (error) {
         console.info("Ritmo: no se pudo actualizar Tu biblioteca", error);
       }
