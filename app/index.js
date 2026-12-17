@@ -77,7 +77,7 @@ function RitmoRustApp() {
     let lyricsRefreshTimer;
     const coverLookups = new Set();
 
-    const RITMO_VERSION = "1.0.7";
+    const RITMO_VERSION = "1.0.8";
     const RITMO_MANIFEST_URL = "https://raw.githubusercontent.com/Galindadas/ritmo-spicetify-rust/main/manifest.json";
     const RITMO_RELEASE_URL = "https://github.com/Galindadas/ritmo-spicetify-rust/releases/latest";
     let availableUpdateVersion = "";
