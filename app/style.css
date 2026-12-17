@@ -89,8 +89,8 @@
 .ritmo-back { display: inline-flex; align-items: center; gap: 7px; padding: 5px 0; border: 0; background: none; color: var(--ritmo-muted); cursor: pointer; font: inherit; font-size: 12px; }
 .ritmo-back:hover { color: var(--ritmo-text); }
 .ritmo-back:first-letter { font-size: 23px; }
-.ritmo-detail-hero { display: flex; align-items: end; gap: clamp(20px, 4vw, 40px); margin: 15px 0 32px; padding: clamp(18px, 3vw, 30px); border-radius: 16px; background: linear-gradient(120deg, #293d40, #1a272b 72%); }
-.ritmo-detail-cover { flex: 0 0 min(24vw, 210px); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: linear-gradient(145deg, #31474b, #202c30); color: var(--rt-mint); font-size: 54px; }
+.ritmo-detail-hero { display: flex; align-items: end; gap: clamp(20px, 4vw, 40px); margin: 15px 0 24px; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--rt-line); border-radius: 16px; background: linear-gradient(120deg, var(--ritmo-tint), var(--ritmo-card) 72%); box-shadow: 0 14px 36px rgba(0,0,0,.16); }
+.ritmo-detail-cover { flex: 0 0 min(24vw, 210px); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--rt-line); border-radius: 12px; background: linear-gradient(145deg, var(--ritmo-hover), var(--ritmo-tint)); color: var(--rt-mint); font-size: 54px; box-shadow: 0 10px 28px rgba(0,0,0,.22); }
 .ritmo-detail-cover img { width: 100%; height: 100%; object-fit: cover; }
 .ritmo-cover-mosaic { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; width: 100%; height: 100%; }
 .ritmo-cover-mosaic img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -186,8 +186,27 @@ button.ritmo-artist-link:hover { color: var(--rt-mint); text-decoration: underli
   letter-spacing: -.035em;
   text-wrap: pretty;
 }
-.ritmo-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 22px; }
+.ritmo-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 24px; }
 .ritmo-detail-actions .ritmo-detail-play { margin: 0; }
+.ritmo-detail-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 15px;
+  border: 1px solid var(--rt-line);
+  border-radius: 999px;
+  background: var(--ritmo-card);
+  color: var(--rt-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+}
+.ritmo-detail-btn:hover { background: var(--ritmo-hover); border-color: color-mix(in srgb, var(--ritmo-accent) 40%, transparent); transform: translateY(-1px); }
+.ritmo-detail-btn[aria-pressed="true"] { background: var(--ritmo-tint); border-color: color-mix(in srgb, var(--ritmo-accent) 55%, transparent); color: var(--ritmo-emphasis); }
+.ritmo-transport-buttons button[aria-pressed="true"] { color: var(--rt-mint); background: var(--ritmo-tint); }
 .ritmo-track-heading { align-items: center; flex-flow: row wrap; gap: 10px 16px; }
 .ritmo-selection-actions { flex-wrap: wrap; justify-content: flex-start; min-width: 0; font-size: 11px; }
 .ritmo-selection-actions button { min-height: 32px; font-size: 12px; }

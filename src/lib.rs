@@ -137,13 +137,14 @@ pub extern "C" fn render_detail(
         "Album" => ("Álbum", "Canciones", "Canción", "Álbum"),
         _ => (kind.as_str(), "Canciones", "Canción", "Álbum"),
     };
-    let native_show = if kind == "Show" {
-        "<button type='button' class='ritmo-back' data-action='open-native'>Abrir en Spotify ↗</button>"
-    } else { "" };
+    let open_native = "<button type='button' class='ritmo-detail-btn' data-action='open-native'>Abrir en Spotify ↗</button>";
     let collection_actions = if kind != "Liked" && kind != "Episodes" {
-        "<button type='button' class='ritmo-back' data-action='toggle-save-collection' data-save-collection>Guardar en biblioteca</button>\
-         <button type='button' class='ritmo-back' data-action='copy-link'>Copiar enlace</button>"
-    } else { "" };
+        "<button type='button' class='ritmo-detail-btn' data-action='shuffle-context'>⇄ <span>Aleatorio</span></button>\
+         <button type='button' class='ritmo-detail-btn' data-action='toggle-save-collection' data-save-collection>♡ <span>Guardar en biblioteca</span></button>\
+         <button type='button' class='ritmo-detail-btn' data-action='copy-link'>⎘ <span>Copiar enlace</span></button>"
+    } else {
+        "<button type='button' class='ritmo-detail-btn' data-action='shuffle-context'>⇄ <span>Aleatorio</span></button>"
+    };
     let items_lower = items.to_lowercase();
     let cover = read_utf8(cover_pointer, cover_length);
     let art = if cover.starts_with("https://") || cover.starts_with("http://") {
@@ -154,7 +155,7 @@ pub extern "C" fn render_detail(
         "<section class='ritmo-detail' data-collection-kind='{kind}'><button class='ritmo-back' data-action='back'>‹ <span>Tu música</span></button>\
          <header class='ritmo-detail-hero'><div class='ritmo-detail-cover'>{art}</div><div class='ritmo-detail-copy'>\
          <p class='ritmo-eyebrow'>{label}</p><h1 tabindex='-1'>{title}</h1><p class='ritmo-detail-byline'>{subtitle}</p>\
-         </div></header><div class='ritmo-detail-actions'><button class='ritmo-detail-play' data-action='play-context'>▶ <span>Reproducir</span></button>{collection_actions}{native_show}</div>\
+         </div></header><div class='ritmo-detail-actions'><button class='ritmo-detail-play' data-action='play-context'>▶ <span>Reproducir</span></button>{collection_actions}{open_native}</div>\
          <div class='ritmo-track-heading'><h2>{items} <small data-track-count></small></h2>\
          <div class='ritmo-selection-actions'><span data-selection-count>0 seleccionadas</span>\
          <button data-action='select-all'>Seleccionar todas</button><button data-action='queue-selected' disabled data-queue-selected>Añadir a la cola</button></div></div>\
@@ -271,6 +272,13 @@ pub extern "C" fn render_theme_picker() -> u32 {
 pub extern "C" fn render_transport() -> u32 {
     publish("<section class='ritmo-transport' aria-label='Controles de Ritmo'>\
       <button type='button' class='ritmo-transport-title' data-transport-title data-action='open-current-track'>Ritmo</button>\
+      <div class='ritmo-transport-buttons'>\
+        <button type='button' data-action='toggle-shuffle' aria-pressed='false' aria-label='Aleatorio' title='Aleatorio'>⇄</button>\
+        <button type='button' data-action='previous' aria-label='Pista anterior' title='Pista anterior'>⏮</button>\
+        <button type='button' class='ritmo-transport-play' data-action='transport-play' aria-label='Reproducir' title='Reproducir'>▶</button>\
+        <button type='button' data-action='next' aria-label='Pista siguiente' title='Pista siguiente'>⏭</button>\
+        <button type='button' data-action='toggle-like' data-transport-like aria-pressed='false' aria-label='Guardar en Me gusta' title='Guardar en Me gusta'>♡</button>\
+      </div>\
       <div class='ritmo-transport-extras'>\
         <button type='button' class='ritmo-update-pill' data-action='open-update' data-ritmo-update hidden>Actualizar</button>\
         <button type='button' class='ritmo-side-switch' data-action='toggle-lyrics' aria-pressed='false'>Letras</button>\

@@ -1086,6 +1086,23 @@ function RitmoRustApp() {
         title.textContent = state.title || "Ritmo";
         title.title = title.textContent;
       }
+      const play = root.querySelector("[data-action='transport-play']");
+      if (play) {
+        const label = state.playing ? "Pausar" : "Reproducir";
+        play.textContent = state.playing ? "Ⅱ" : "▶";
+        play.title = label;
+        play.setAttribute("aria-label", label);
+      }
+      const shuffle = root.querySelector("[data-action='toggle-shuffle']");
+      if (shuffle) shuffle.setAttribute("aria-pressed", String(Boolean(state.shuffle)));
+      const like = root.querySelector("[data-transport-like]");
+      if (like) {
+        like.textContent = state.liked ? "♥" : "♡";
+        like.setAttribute("aria-pressed", String(Boolean(state.liked)));
+        const label = state.liked ? "Quitar de Me gusta" : "Guardar en Me gusta";
+        like.title = label;
+        like.setAttribute("aria-label", label);
+      }
       updateProgress();
     }
 
@@ -1282,6 +1299,7 @@ function RitmoRustApp() {
               refreshSidebarCover(item.uri, images[0]);
             }
           } catch (error) {
+            coverLookups.delete(item.uri);
             console.info("Ritmo: playlist artwork unavailable", item.uri, error);
           }
         }));
@@ -1323,8 +1341,13 @@ function RitmoRustApp() {
       libraryRefreshPending = true;
       lastLibraryRefresh = Date.now();
       try {
-        libraryEntries = [...savedCollections, ...await loadLibrary()];
+        const previous = new Map(libraryEntries.map((item) => [item.uri, item]));
+        const loaded = await loadLibrary();
         if (!alive) return;
+        libraryEntries = [...savedCollections, ...loaded].map((item) => {
+          const old = previous.get(item.uri);
+          return old ? { ...item, image: item.image || old.image || "", mosaic: item.mosaic || old.mosaic } : item;
+        });
         renderSidebarItems();
         if (!detail) applyLibraryFilter();
         syncSaveCollectionButton();
@@ -1341,7 +1364,7 @@ function RitmoRustApp() {
       const btn = root?.querySelector("[data-save-collection]");
       if (!btn || !detail?.uri) return;
       const saved = libraryEntries.some((item) => item.uri === detail.uri);
-      btn.textContent = saved ? "En tu biblioteca ✓" : "Guardar en biblioteca";
+      btn.innerHTML = saved ? "✓ <span>En tu biblioteca</span>" : "♡ <span>Guardar en biblioteca</span>";
       btn.setAttribute("aria-pressed", String(saved));
     }
 
@@ -1445,6 +1468,8 @@ function RitmoRustApp() {
           case "toggle-sidebar": changeSidebarMode(); return;
           case "toggle-lyrics": toggleLyrics(); return;
           case "close-theme": closeThemePicker(); return;
+          case "toggle-shuffle": player.toggleShuffle?.(); window.setTimeout(paint, 120); return;
+          case "transport-play": player.togglePlay(); return;
           case "previous": player.back(); return;
           case "next": player.next(); return;
           case "transport-play": player.togglePlay(); return;
@@ -1453,10 +1478,18 @@ function RitmoRustApp() {
           case "play-context":
             if (detail) player.playUri(detail.uri).catch((error) => console.info("Ritmo: no se pudo reproducir", error));
             return;
+          case "shuffle-context":
+            if (detail) {
+              if (!player.getShuffle?.()) player.toggleShuffle?.();
+              const tracks = detail.tracks || [];
+              const target = tracks.length ? tracks[Math.floor(Math.random() * tracks.length)]?.uri : detail.uri;
+              player.playUri(target || detail.uri).catch((error) => console.info("Ritmo: no se pudo reproducir en aleatorio", error));
+            }
+            return;
           case "open-native":
-            if (detail?.kindLabel === "Show") {
-              const id = /^spotify:show:([a-z0-9]+)$/i.exec(detail.uri)?.[1];
-              if (id) Spicetify.Platform.History.push(`/show/${id}`);
+            if (detail?.uri) {
+              const match = /^spotify:(playlist|album|artist|show):([a-z0-9]+)$/i.exec(detail.uri);
+              if (match) Spicetify.Platform?.History?.push(`/${match[1].toLowerCase()}/${match[2]}`);
             }
             return;
           case "select-all":
