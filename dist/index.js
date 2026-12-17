@@ -76,6 +76,12 @@ function RitmoRustApp() {
     const lrcInFlight = new Set();
     let lyricsRefreshTimer;
     const coverLookups = new Set();
+    const coverCache = new Map();
+
+    function collectionKey(uri) {
+      const m = String(uri || "").match(/spotify:(?:user:[^:]+:)?(playlist|album|artist|show):([a-z0-9]+)/i);
+      return m ? `spotify:${m[1].toLowerCase()}:${m[2]}` : String(uri || "");
+    }
 
     const RITMO_VERSION = "1.0.8";
     const RITMO_MANIFEST_URL = "https://raw.githubusercontent.com/Galindadas/ritmo-spicetify-rust/main/manifest.json";
@@ -1260,13 +1266,21 @@ function RitmoRustApp() {
     async function loadMissingPlaylistCovers(items) {
       const playlistApi = Spicetify.Platform && Spicetify.Platform.PlaylistAPI;
       if (!playlistApi || typeof playlistApi.getMetadata !== "function") return;
-      const missing = items.filter((item) => item.kind.toLowerCase() === "playlist" && !item.image && !item.mosaic &&
-        !coverLookups.has(item.uri));
-      for (const item of missing) coverLookups.add(item.uri);
+      const missing = items.filter((item) => {
+        const key = collectionKey(item.uri);
+        const cached = coverCache.get(key);
+        if (cached && !item.image && !item.mosaic) {
+          if (cached.image) item.image = cached.image;
+          if (cached.mosaic) item.mosaic = cached.mosaic;
+        }
+        return item.kind.toLowerCase() === "playlist" && !item.image && !item.mosaic && !coverLookups.has(key);
+      });
+      for (const item of missing) coverLookups.add(collectionKey(item.uri));
       for (let offset = 0; offset < missing.length; offset += 5) {
         if (!alive) return;
         const batch = missing.slice(offset, offset + 5);
         await Promise.all(batch.map(async (item) => {
+          const key = collectionKey(item.uri);
           try {
             const metadata = await playlistApi.getMetadata(item.uri);
             let image = firstImageUrl([
@@ -1276,23 +1290,30 @@ function RitmoRustApp() {
             ]);
             if (image && alive) {
               item.image = image;
+              coverCache.set(key, { image });
               paintCardCover(item.uri, image);
               refreshSidebarCover(item.uri, image);
               return;
             }
             // Some playlists have no uploaded cover. Spotify displays a
             // four-tile collage made from the first tracks instead.
-            if (typeof playlistApi.getContents !== "function") return;
+            if (typeof playlistApi.getContents !== "function") {
+              coverLookups.delete(key);
+              return;
+            }
             const contents = await playlistApi.getContents(item.uri, { offset: 0, limit: 4 });
             const tracks = Array.isArray(contents) ? contents : contents && (contents.items || contents.contents || contents.data?.items) || [];
             const images = tracks.map(trackImage).filter(Boolean).slice(0, 4);
             if (images.length && alive) {
               item.mosaic = images;
+              coverCache.set(key, { mosaic: images });
               paintCardMosaic(item.uri, images);
               refreshSidebarCover(item.uri, images[0]);
+            } else {
+              coverLookups.delete(key);
             }
           } catch (error) {
-            coverLookups.delete(item.uri);
+            coverLookups.delete(key);
             console.info("Ritmo: playlist artwork unavailable", item.uri, error);
           }
         }));
@@ -1334,11 +1355,12 @@ function RitmoRustApp() {
       libraryRefreshPending = true;
       lastLibraryRefresh = Date.now();
       try {
-        const previous = new Map(libraryEntries.map((item) => [item.uri, item]));
+        const previous = new Map(libraryEntries.map((item) => [collectionKey(item.uri), item]));
         const loaded = await loadLibrary();
         if (!alive) return;
         libraryEntries = [...savedCollections, ...loaded].map((item) => {
-          const old = previous.get(item.uri);
+          const key = collectionKey(item.uri);
+          const old = previous.get(key) || coverCache.get(key);
           return old ? { ...item, image: item.image || old.image || "", mosaic: item.mosaic || old.mosaic } : item;
         });
         renderSidebarItems();
@@ -1439,6 +1461,9 @@ function RitmoRustApp() {
               image: current.image || "",
               mosaic: current.mosaic,
             };
+            if (entry.image || entry.mosaic) {
+              coverCache.set(collectionKey(uri), { image: entry.image, mosaic: entry.mosaic });
+            }
             libraryEntries = [...savedCollections, entry, ...libraryEntries.filter((item) => item.kind !== "Liked" && item.kind !== "Episodes")];
           }
           renderSidebarItems();
