@@ -140,6 +140,10 @@ pub extern "C" fn render_detail(
     let native_show = if kind == "Show" {
         "<button type='button' class='ritmo-back' data-action='open-native'>Abrir en Spotify ↗</button>"
     } else { "" };
+    let collection_actions = if kind != "Liked" && kind != "Episodes" {
+        "<button type='button' class='ritmo-back' data-action='toggle-save-collection' data-save-collection>Guardar en biblioteca</button>\
+         <button type='button' class='ritmo-back' data-action='copy-link'>Copiar enlace</button>"
+    } else { "" };
     let items_lower = items.to_lowercase();
     let cover = read_utf8(cover_pointer, cover_length);
     let art = if cover.starts_with("https://") || cover.starts_with("http://") {
@@ -150,7 +154,7 @@ pub extern "C" fn render_detail(
         "<section class='ritmo-detail' data-collection-kind='{kind}'><button class='ritmo-back' data-action='back'>‹ <span>Tu música</span></button>\
          <header class='ritmo-detail-hero'><div class='ritmo-detail-cover'>{art}</div><div class='ritmo-detail-copy'>\
          <p class='ritmo-eyebrow'>{label}</p><h1 tabindex='-1'>{title}</h1><p class='ritmo-detail-byline'>{subtitle}</p>\
-         </div></header><div class='ritmo-detail-actions'><button class='ritmo-detail-play' data-action='play-context'>▶ <span>Reproducir</span></button>{native_show}</div>\
+         </div></header><div class='ritmo-detail-actions'><button class='ritmo-detail-play' data-action='play-context'>▶ <span>Reproducir</span></button>{collection_actions}{native_show}</div>\
          <div class='ritmo-track-heading'><h2>{items} <small data-track-count></small></h2>\
          <div class='ritmo-selection-actions'><span data-selection-count>0 seleccionadas</span>\
          <button data-action='select-all'>Seleccionar todas</button><button data-action='queue-selected' disabled data-queue-selected>Añadir a la cola</button></div></div>\

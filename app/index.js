@@ -568,6 +568,7 @@ function RitmoRustApp() {
       syncSidebarSelection();
       if (detail) {
         applyTrackFilter();
+        syncSaveCollectionButton();
         const byline = root.querySelector(".ritmo-detail-byline");
         if (byline && detail.artistLinks?.length) {
           const names = detail.artistLinks.map(({ name, uri }) => callRustString("render_entity_link", [name, uri, "artist"]));
@@ -1315,6 +1316,67 @@ function RitmoRustApp() {
       });
     }
 
+    let lastLibraryRefresh = 0;
+    let libraryRefreshPending = false;
+    async function refreshLibrary() {
+      if (!alive || libraryRefreshPending) return;
+      libraryRefreshPending = true;
+      lastLibraryRefresh = Date.now();
+      try {
+        libraryEntries = [...savedCollections, ...await loadLibrary()];
+        if (!alive) return;
+        renderSidebarItems();
+        if (!detail) applyLibraryFilter();
+        syncSaveCollectionButton();
+      } catch (_) {} finally {
+        libraryRefreshPending = false;
+      }
+    }
+
+    function onWindowFocusRefresh() {
+      if (Date.now() - lastLibraryRefresh > 3500) refreshLibrary();
+    }
+
+    function syncSaveCollectionButton() {
+      const btn = root?.querySelector("[data-save-collection]");
+      if (!btn || !detail?.uri) return;
+      const saved = libraryEntries.some((item) => item.uri === detail.uri);
+      btn.textContent = saved ? "En tu biblioteca ✓" : "Guardar en biblioteca";
+      btn.setAttribute("aria-pressed", String(saved));
+    }
+
+    async function copyDetailLink() {
+      const match = String(detail?.uri || "").match(/^spotify:(playlist|album|artist|show|track):([a-z0-9]+)$/i);
+      if (!match) return;
+      const url = `https://open.spotify.com/${match[1].toLowerCase()}/${match[2]}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        window.Spicetify?.showNotification?.("Enlace copiado al portapapeles");
+      } catch (_) {}
+    }
+
+    async function toggleSaveCollection() {
+      const uri = detail?.uri;
+      if (!uri) return;
+      const saved = libraryEntries.some((item) => item.uri === uri);
+      const library = window.Spicetify?.Platform?.LibraryAPI;
+      const rootlist = window.Spicetify?.Platform?.RootlistAPI;
+      try {
+        if (saved) {
+          if (typeof library?.remove === "function") await library.remove({ uris: [uri] });
+          else if (/^spotify:playlist:/i.test(uri) && typeof rootlist?.remove === "function") await rootlist.remove([uri]);
+          window.Spicetify?.showNotification?.("Quitado de Tu biblioteca");
+        } else {
+          if (typeof library?.add === "function") await library.add({ uris: [uri] });
+          else if (/^spotify:playlist:/i.test(uri) && typeof rootlist?.add === "function") await rootlist.add([uri]);
+          window.Spicetify?.showNotification?.("Añadido a Tu biblioteca");
+        }
+        await refreshLibrary();
+      } catch (error) {
+        console.info("Ritmo: no se pudo actualizar Tu biblioteca", error);
+      }
+    }
+
     async function queueSelection() {
       if (!detail || queueInProgress) return;
       const tracks = detail.tracks.filter((track, index) => selectedTracks.has(String(index + 1)))
@@ -1377,6 +1439,8 @@ function RitmoRustApp() {
         switch (button.dataset.action) {
           case "open-update": showUpdateModal(); return;
           case "open-current-track": openCurrentTrack(); return;
+          case "copy-link": copyDetailLink(); return;
+          case "toggle-save-collection": toggleSaveCollection(); return;
           case "toggle-like": player.toggleHeart?.(); window.setTimeout(paint, 140); return;
           case "toggle-sidebar": changeSidebarMode(); return;
           case "toggle-lyrics": toggleLyrics(); return;
@@ -1517,6 +1581,9 @@ function RitmoRustApp() {
       window.addEventListener("ritmo:open-collection", onCollectionRequest);
       window.addEventListener("ritmo:home", showRitmoHome);
       window.addEventListener("ritmo:open-theme", openThemePicker);
+      window.addEventListener("focus", onWindowFocusRefresh);
+      Spicetify.Platform?.LibraryAPI?.getEvents?.()?.addListener?.("update", refreshLibrary);
+      Spicetify.Platform?.RootlistAPI?.getEvents?.()?.addListener?.("update", refreshLibrary);
       player.addEventListener("songchange", handleSongChange);
       player.addEventListener("onplaypause", paint);
       player.addEventListener("onprogress", updateProgress);
@@ -1574,6 +1641,9 @@ function RitmoRustApp() {
       window.clearInterval(lyricsRefreshTimer);
       document.body.classList.remove("ritmo-active");
       document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("focus", onWindowFocusRefresh);
+      Spicetify.Platform?.LibraryAPI?.getEvents?.()?.removeListener?.("update", refreshLibrary);
+      Spicetify.Platform?.RootlistAPI?.getEvents?.()?.removeListener?.("update", refreshLibrary);
       if (root) {
         root.removeEventListener("click", onClick);
         root.removeEventListener("input", onInput);
